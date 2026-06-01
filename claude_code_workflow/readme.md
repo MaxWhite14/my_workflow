@@ -64,6 +64,8 @@ Skills создают slash-команды:
 /dependency-update
 /api-contract
 /ci-cd
+/browse           # ресёрч в интернете: актуальные best-practice подходы, фидит в /develop
+/help             # список команд с кратким описанием
 ```
 
 ## Основной цикл

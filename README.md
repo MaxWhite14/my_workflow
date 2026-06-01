@@ -29,6 +29,8 @@ claude_code_workflow/
 /dependency-update
 /api-contract
 /ci-cd
+/browse        -> ресёрч в интернете под фичу, фидит в /develop
+/help          -> список команд с кратким описанием
 ```
 
 ## Как использовать

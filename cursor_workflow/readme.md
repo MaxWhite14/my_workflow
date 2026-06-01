@@ -66,6 +66,8 @@ DEFINITION_OF_DONE.md -> <project-root>/DEFINITION_OF_DONE.md
     dependency-update/
     api-contract/
     ci-cd/
+    browse/
+    help/
 ```
 
 Добавить в `.gitignore`:
@@ -120,6 +122,8 @@ cp .cursor/scripts/ci-security.yml .github/workflows/security.yml
 /dependency-update  # безопасное обновление зависимостей
 /api-contract       # проверка API contracts/schemas/backward compatibility
 /ci-cd              # CI/CD, Docker, GitHub Actions, deploy pipeline
+/browse <тема>      # ресёрч в интернете: актуальные best-practice подходы, фидит в /develop
+/help               # список команд с кратким описанием
 ```
 
 ## Главное правило

@@ -2,6 +2,14 @@
 
 Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not projects that install it.
 
+## [1.1.0] — 2026-06-01
+
+### Added
+- **`/browse`** — web research skill: finds current, authoritative, practical approaches for a request, cross-checks sources, and outputs a decision-ready brief that feeds `/develop`.
+- **`/help`** — concise catalog of all workflow commands grouped by purpose.
+
+Both sets stay in parity (20 skills each).
+
 ## [1.0.0] — 2026-06-01
 
 First consolidated, enforced release. Both `claude_code_workflow/` and `cursor_workflow/`

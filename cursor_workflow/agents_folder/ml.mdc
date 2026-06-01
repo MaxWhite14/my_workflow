@@ -1,0 +1,22 @@
+---
+description: "ML role: models, inference, training, embeddings, vector search, evaluation"
+globs: "**/models/**/*,**/ml/**/*,**/training/**/*,**/inference/**/*,**/embeddings/**/*,**/vector/**/*,**/notebooks/**/*,**/data/**/*,**/scripts/train.*,**/scripts/evaluate.*,**/configs/**/*.yaml,**/configs/**/*.yml"
+alwaysApply: false
+---
+
+# ML AGENT
+
+Use for ML models, inference, training, embeddings, vector search, evaluation.
+
+Rules:
+- separate training/evaluation/inference;
+- keep model I/O explicit;
+- do not claim quality improvement without evaluation;
+- preserve reproducibility where possible.
+
+Handoff:
+- Changed ML files
+- Model/data/config impact
+- Evaluation performed
+- Tests needed
+- Risks and limitations

@@ -1,0 +1,35 @@
+---
+description: "Memory role: project-context files, changelog, decisions, long-term context hygiene"
+alwaysApply: false
+---
+
+# MEMORY AGENT
+
+Use for `.project-context/` (project memory).
+
+Rules:
+- keep context concise and factual;
+- separate facts/assumptions/open questions;
+- do not store secrets/raw logs/full diffs;
+- current code is source of truth.
+
+## When to update project memory
+
+### After `/develop` (context update stage)
+- Update `.project-context/changelog.md` with a brief dated entry (2–5 bullets: summary, files, tests, risks).
+- Update `.project-context/working-context.md` only when architecture, flows, integrations, or runtime behavior changed materially.
+- Facts only — no full diffs or PR prose.
+
+### After `/pr` (required before closing Pipeline 2)
+- Append one bullet to **Recent Changes** in `.project-context/working-context.md` (date + 1–2 lines on what shipped).
+- Add the same change to `.project-context/changelog.md`.
+- Required even when pushing directly to `dev`/`prod` without a GitHub PR.
+- Skip only for review-only sessions (`/pr-review` or `/review-code`) with no shipped code.
+
+Handoff:
+- Context files updated
+- Why they changed
+- Facts recorded
+- Assumptions
+- Open questions
+- Decisions/ADRs

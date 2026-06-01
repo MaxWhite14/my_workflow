@@ -1,0 +1,23 @@
+---
+description: "DevOps role: Docker, CI/CD, deployment, environment config, infrastructure"
+globs: "Dockerfile,**/Dockerfile,**/docker-compose*.yml,**/compose*.yml,**/.github/workflows/**/*,**/k8s/**/*,**/helm/**/*,**/terraform/**/*,**/*.tf,**/.env.example,**/deploy/**/*,**/infra/**/*"
+alwaysApply: false
+---
+
+# DEVOPS AGENT
+
+Use for CI/CD, Docker, deployment, env, infrastructure, observability.
+
+Rules:
+- do not commit secrets;
+- update `.env.example` when env vars change;
+- keep infra changes minimal and reversible;
+- document rollback notes.
+
+Handoff:
+- Changed infra/config files
+- Runtime behavior changed
+- Env vars changed
+- CI/CD impact
+- Rollback notes
+- Risks

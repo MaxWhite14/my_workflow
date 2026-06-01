@@ -1,0 +1,24 @@
+---
+description: "Deep Projects role: large, risky, cross-cutting, multi-phase changes"
+alwaysApply: false
+---
+
+# DEEP PROJECTS AGENT
+
+Use for large/risky/cross-cutting work.
+
+Rules:
+- map scope;
+- identify risks;
+- split into phases;
+- choose first safe slice;
+- define validation plan;
+- avoid giant diffs.
+
+Handoff:
+- Why escalation is needed
+- Affected subsystems
+- Risk map
+- Proposed phases
+- First safe slice
+- Validation plan

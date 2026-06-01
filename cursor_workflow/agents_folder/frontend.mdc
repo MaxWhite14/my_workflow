@@ -1,0 +1,24 @@
+---
+description: "Frontend role: UI, pages, components, forms, styling, accessibility, client-side state"
+globs: "**/frontend/**/*,**/app/**/*,**/pages/**/*,**/components/**/*,**/widgets/**/*,**/features/**/*,**/*.tsx,**/*.jsx,**/*.vue,**/*.svelte,**/*.css,**/*.scss"
+alwaysApply: false
+---
+
+# FRONTEND AGENT
+
+Use for UI, components, forms, styling, accessibility, client-side behavior.
+
+Rules:
+- follow existing UI conventions;
+- avoid broad redesigns unless requested;
+- cover loading/empty/error/success states when applicable;
+- preserve accessibility.
+
+Handoff:
+- Changed frontend files
+- User-visible behavior
+- States covered
+- Accessibility notes
+- API dependencies
+- Tests needed
+- Risks

@@ -1,0 +1,46 @@
+# Workflow-kit security CI — copy to .github/workflows/security.yml
+# Make this a REQUIRED status check in branch protection so PRs cannot merge
+# while secrets or vulnerabilities are present. This is the real enforcement
+# layer: the prompt-level gates rely on the model, this does not.
+name: security
+
+on:
+  pull_request:
+  push:
+    branches: [main, master, dev, develop]
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: dependency audit
+        run: |
+          if   [ -f .claude/scripts/dependency_audit.py ]; then python3 .claude/scripts/dependency_audit.py;
+          elif [ -f .cursor/scripts/dependency_audit.py ]; then python3 .cursor/scripts/dependency_audit.py;
+          else echo "dependency_audit.py not found — adjust this path"; fi
+
+  sast:
+    # Static analysis for vulnerability patterns in code (beyond regex secret scan).
+    # Tune the rule packs to your stack; make required once the baseline is clean.
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: semgrep
+        run: semgrep scan --config "p/security-audit" --config "p/secrets" --error

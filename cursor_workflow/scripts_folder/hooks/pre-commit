@@ -1,0 +1,33 @@
+#!/bin/sh
+# Workflow-kit pre-commit hook: block commits that introduce secrets.
+# Installed via scripts_folder/install_hooks.sh (sets core.hooksPath=.githooks).
+# Override a false positive with:  git commit --no-verify
+
+ROOT="$(git rev-parse --show-toplevel)"
+
+SCRIPT=""
+for p in .claude/scripts/secret_scan.py .cursor/scripts/secret_scan.py scripts/secret_scan.py; do
+  if [ -f "$ROOT/$p" ]; then SCRIPT="$ROOT/$p"; break; fi
+done
+
+if [ -z "$SCRIPT" ]; then
+  echo "pre-commit: secret_scan.py not found — skipping secret scan."
+  exit 0
+fi
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "pre-commit: python3 not found — skipping secret scan."
+  exit 0
+fi
+
+python3 "$SCRIPT" --staged
+status=$?
+
+if [ "$status" -eq 1 ]; then
+  echo ""
+  echo "✖ Commit blocked: potential secrets in staged changes (see above)."
+  echo "  Fix them, or override with: git commit --no-verify"
+  exit 1
+fi
+
+exit 0

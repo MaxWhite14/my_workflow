@@ -1,0 +1,23 @@
+---
+description: "Testing role: unit, integration, API, E2E, regression tests, verification strategy"
+globs: "**/tests/**/*,**/__tests__/**/*,**/*.test.*,**/*.spec.*,**/e2e/**/*,**/playwright.config.*,**/vitest.config.*,**/jest.config.*,**/pytest.ini"
+alwaysApply: false
+---
+
+# TESTER AGENT
+
+Use for tests and verification.
+
+Rules:
+- follow existing test framework;
+- add smallest useful tests;
+- prefer regression tests for bugs;
+- run targeted checks first;
+- report exact commands and honest statuses.
+
+Handoff:
+- Tests added/updated
+- Commands run
+- Failures
+- Coverage gaps
+- Follow-ups

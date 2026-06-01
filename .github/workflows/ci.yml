@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate-kit:
+    # The kit's own dog food: consistency check + script sanity.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: validate kit consistency
+        run: python3 validate_kit.py
+      - name: compile python scripts
+        run: python3 -m py_compile $(git ls-files '*.py')
+      - name: shell syntax
+        run: |
+          for f in $(git ls-files | grep -E '\.sh$|hooks/pre-commit$'); do
+            echo "checking $f"; sh -n "$f";
+          done
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sast:
+    # Advisory until the baseline is triaged; flip to required by removing
+    # continue-on-error once findings are clean or allowlisted.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: semgrep
+        run: semgrep scan --config "p/security-audit" --config "p/secrets" --error

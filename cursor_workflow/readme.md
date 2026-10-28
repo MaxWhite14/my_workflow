@@ -1,137 +1,43 @@
-# Cursor Workflow Kit
+# Installation: cursor
 
-Эта папка содержит готовый workflow для Cursor.
+Agent: follow [the installation guide](common/INSTALL.md), then use these mappings.
 
-## Что внутри
+Install from `cursor_workflow/` into the target project, preserving local customizations:
+- `rules_folder/00-global.mdc` -> `.cursor/rules/00-global.mdc` (merge existing instructions).
+- `common/` -> `.agent-workflow/` (includes WORKFLOW.md, QUALITY.md and runner).
+- `DEFINITION_OF_DONE.md` -> project root (merge project-specific criteria).
+- `skills_folder/` -> `.cursor/skills/`.
+- `scripts_folder/` -> `.cursor/scripts/`.
 
-```text
-plan.md
-readme.md
-rules_folder/
-agents_folder/
-skills_folder/
-scripts_folder/
-PROMPT_TO_INSTALL.md
-```
+Automatic selection is enabled for the kit skills. Read
+`.agent-workflow/SKILL_ROUTING.md` for discovery and composition of personal,
+project and host-exposed plugin skills. The local catalog is read-only; it does
+not install/register foreign skills or override host-disabled/explicit-only ones.
+Known additional libraries can be queried with --extra-root. Do not copy all
+personal skills or plugin caches into the project. Keep private absolute paths
+in local task notes only. Restart/reload the host if new skills are not discovered.
 
-## Куда копировать
+Keep `.agent-workflow/`, tool instructions/skills/scripts and sanitized durable
+`.project-context/` facts version controlled. Ignore `.project-context/local/`
+and tool-local caches/settings. Do not add a blanket `.project-context/` ignore.
 
-```text
-rules_folder/*        -> <project-root>/.cursor_workflow/rules/
-agents_folder/*       -> <project-root>/.cursor_workflow/rules/agents/
-skills_folder/*       -> <project-root>/.cursor_workflow/skills/
-scripts_folder/*      -> <project-root>/.cursor_workflow/scripts/
-DEFINITION_OF_DONE.md -> <project-root>/DEFINITION_OF_DONE.md
-```
+Upgrade: preserve existing manual memory. If `.project-context/` was previously
+ignored, keep legacy files private until inspected and sanitized; move private
+notes under `local/` or keep explicit ignore entries. Never unignore it wholesale.
+Remove/replace only obsolete workflow-kit rules after comparing local edits;
+old stage gates and verbose output templates must not stay active alongside v2.
+Historical `plan.md` is not an installation source. The swarm policy in
+`.agent-workflow/SWARM.md` uses the host's native subagents when available and
+falls back to sequential slices otherwise; no role library is required for it.
 
-После копирования структура проекта должна быть примерно такой:
+Configure actual required project checks from manifests/existing CI using
+`.agent-workflow/QUALITY.md`. Adapt the quality CI template for project runtime,
+locked dependencies and services if equivalent required checks do not exist.
+Missing commands/setup remain an explicit installation gap; do not claim CI is
+enforced or branch protection enabled without checking the target repository.
+Do not overwrite existing hooks, settings, CI or branch protection blindly.
 
-```text
-.cursor_workflow/
-  rules/
-    00-global.mdc
-    10-routing.mdc
-    20-review.mdc
-    21-review-code.mdc
-    30-testing.mdc
-    40-pr-ready.mdc
-    45-memory-update.mdc
-    50-commits.mdc
-    agents/
-      manager.mdc
-      planner.mdc
-      backend.mdc
-      frontend.mdc
-      tester.mdc
-      devops.mdc
-      ml.mdc
-      analyst.mdc
-      memory.mdc
-      deep_projects.mdc
-  skills/
-    start/
-    build/
-    develop/
-    test/
-    pr-review/
-    review-code/
-    commit-message/
-    debug/
-    refactor/
-    security-review/
-    docs/
-    release/
-    migration/
-    performance/
-    dependency-update/
-    api-contract/
-    ci-cd/
-    browse/
-    help/
-```
-
-Добавить в `.gitignore`:
-
-```gitignore
-.project-context/
-.cursor_workflow/tmp/
-.cursor_workflow/cache/
-.cursor_workflow/reports/
-```
-
-`.githooks/` — **не** игнорировать: хук коммитится, чтобы команда им делилась.
-
-## Security enforcement (обязательно для 9/10)
-
-Prompt-правила держатся на дисциплине модели. Реальное принуждение дают два механизма:
-
-```bash
-# 1. Pre-commit хук — блокирует коммит с секретами локально
-sh .cursor/scripts/install_hooks.sh
-
-# 2. CI — копируем workflow и делаем его required-чеком в branch protection
-cp .cursor/scripts/ci-security.yml .github/workflows/security.yml
-```
-
-- Хук гоняет `secret_scan.py --staged` перед каждым коммитом (обход: `git commit --no-verify`).
-- CI гоняет gitleaks + `dependency_audit.py` на каждый PR. Сделайте job **required** в настройках ветки.
-- Опционально установите `gitleaks`, `pip-audit`, `cargo-audit`, `govulncheck` для более глубокой проверки; без них работает regex-fallback.
-
-## Основной цикл
-
-```text
-/start <описание проекта>     # для пустого проекта
-/build                        # для существующего проекта
-/develop <задача>             # analyze -> plan -> develop -> tests -> review
-/test                         # отдельно прогнать проверки
-/pr-review                    # заревьюить изменения против git diff
-/review-code <файл>           # заревьюить файл/код локально, без git
-/commit-message               # предложить человеческий commit message
-```
-
-## Дополнительные skills
-
-```text
-/debug              # разобраться с багом/ошибкой
-/refactor           # безопасный refactor без изменения поведения
-/security-review    # security-sensitive review
-/docs               # обновить README/docs/API docs
-/release            # release checklist, changelog, version bump plan
-/migration          # DB/API/data migration plan and implementation
-/performance        # profiling/performance improvement
-/dependency-update  # безопасное обновление зависимостей
-/api-contract       # проверка API contracts/schemas/backward compatibility
-/ci-cd              # CI/CD, Docker, GitHub Actions, deploy pipeline
-/browse <тема>      # ресёрч в интернете: актуальные best-practice подходы, фидит в /develop
-/help               # список команд с кратким описанием
-```
-
-## Главное правило
-
-Cursor должен работать по пайплайну:
-
-```text
-analyze -> agent selection -> plan -> develop -> tests -> review -> PR-ready summary
-```
-
-Не надо включать все роли always-on. `/develop` выбирает только нужные роли из `agents_folder`.
+Do not install dependencies, modify product code, commit, push or change remote
+settings merely to install instructions. Show a concise diff summary and gaps.
+Security templates and hooks are separate options; their scanner coverage is
+limited and they do not enforce application tests or prove semantic correctness.

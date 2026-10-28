@@ -1,31 +1,7 @@
 ---
-description: "Route work to project-local roles from .cursor_workflow/rules/agents"
-alwaysApply: true
+description: "Load only relevant roles when useful; no mandatory role chain or routing report."
+alwaysApply: false
 ---
 
-# Routing Rules
-
-Use `.cursor_workflow/rules/agents/` as a project-local role library.
-
-Do not load all roles by default.
-
-## Default role flow for /develop
-
-```text
-manager/planner -> selected domain roles -> tester -> reviewer -> memory -> pr-ready
-```
-
-## Role selection
-
-- manager: broad, ambiguous, multi-step, scope control.
-- planner: technical plan, architecture, phased implementation.
-- backend: APIs, DB, auth, services, business logic.
-- frontend: UI, components, forms, client behavior.
-- tester: tests and verification.
-- devops: CI/CD, Docker, env, deploy.
-- ml: models, inference, embeddings, vector search.
-- analyst: data, metrics, reports, statistics.
-- memory: `.project-context` updates.
-- deep_projects: large, risky, cross-cutting work.
-
-At Analyze stage, output selected roles and reasons.
+Read `.agent-workflow/WORKFLOW.md` if not already loaded.
+Load only relevant roles when useful; no mandatory role chain or routing report.

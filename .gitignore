@@ -10,3 +10,8 @@ __pycache__/
 
 # Project memory / runtime artifacts (created in projects that install the kit)
 .project-context/
+
+# Only newly reviewed shared facts are public; keep legacy memory private.
+!.project-context/
+.project-context/*
+!.project-context/working-context.md

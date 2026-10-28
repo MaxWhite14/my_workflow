@@ -6,7 +6,7 @@
 ROOT="$(git rev-parse --show-toplevel)"
 
 SCRIPT=""
-for p in .claude/scripts/secret_scan.py .cursor/scripts/secret_scan.py scripts/secret_scan.py; do
+for p in .claude/scripts/secret_scan.py .cursor/scripts/secret_scan.py .codex/scripts/secret_scan.py scripts/secret_scan.py; do
   if [ -f "$ROOT/$p" ]; then SCRIPT="$ROOT/$p"; break; fi
 done
 
@@ -15,12 +15,18 @@ if [ -z "$SCRIPT" ]; then
   exit 0
 fi
 
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "pre-commit: python3 not found — skipping secret scan."
+# Find a Python interpreter (python3 on unix, python/py on Windows Git Bash).
+PY=""
+for cand in python3 python py; do
+  if command -v "$cand" >/dev/null 2>&1; then PY="$cand"; break; fi
+done
+
+if [ -z "$PY" ]; then
+  echo "pre-commit: no python interpreter found — skipping secret scan."
   exit 0
 fi
 
-python3 "$SCRIPT" --staged
+"$PY" "$SCRIPT" --staged
 status=$?
 
 if [ "$status" -eq 1 ]; then

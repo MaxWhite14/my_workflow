@@ -2,6 +2,104 @@
 
 Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not projects that install it.
 
+## [2.3.0] — 2026-10-24
+
+- Added swarm orchestration as the default working mode: the main session is the
+  head that decomposes any non-trivial task into small briefed worker tasks
+  (scouts, builders, checkers), runs independent ones in parallel, evaluates every
+  result against its brief and evidence, and integrates only what passes. Scope,
+  integration, verification of the integrated state, memory and the user reply stay
+  in the head. Policy in shared/SWARM.md, installed as .agent-workflow/SWARM.md.
+- The shared agreement, develop, loop, debug and refactor procedures, the task
+  template and Definition of Done now require per-delegation briefs, verdicts and
+  head-side verification; a worker's passing check does not verify the whole.
+- Added the swarm skill for an explicit run with a visible decomposition, and
+  Claude worker definitions (swarm-scout, swarm-builder, swarm-checker) with
+  restricted tools. Hosts without delegation run the same slices sequentially.
+- validate_kit requires SWARM.md and its reference from WORKFLOW.md; tests cover both.
+- Added a comment/docstring convention to the shared agreement: PEP 257 docstrings
+  for Python, concise plain-language comments that explain why; review-code and
+  builder briefs check it.
+
+## [2.2.0] — 2026-09-16
+
+- Added four verification rules to the shared agreement, each from a defect that
+  passed every stage check and was caught by something executable instead:
+  compare a port against its prototype programmatically, because reading them side
+  by side misses a condition combined with another in one expression; exercise the
+  shipped function in tests rather than a copy of its logic; express invariants as
+  executable assertions on the path that relies on them, since a comment
+  contradicted by the code is a defect; and test every guard on the boundary case
+  it exists to catch, where anchors, encodings and units are the usual failures.
+
+## [2.1.0] — 2026-09-10
+
+- Added portable INSTALL.md for agents, including conflict-preserving updates,
+  actual check configuration and verification without a fixed source path.
+- Installed the Codex workflow in this kit repository for local verification.
+- Fixed metadata discovery misclassifying an enabled Codex block policy as requiring review.
+- Added ML/DE/DS and stateful agent backend profile with four focused skills:
+  agent-evaluation, backend-integration, agent-observability and data-contracts.
+- Added automatic selection across host-provided and compatible personal/project
+  skill catalogs; no per-task routing approvals or mandatory agent chains.
+- Added read-only metadata discovery, explicit-only policy detection, duplicate
+  path preservation and symlink-safe traversal. Plugin availability remains host-owned.
+- Codex kit skills explicitly permit implicit invocation. No external services,
+  paid evaluations or global configuration changes are implied by selection.
+
+## [2.0.0] — 2026-09-10
+
+- Added Codex kit with AGENTS.md and .agents/skills installation.
+- Centralized 21 concise skills, verification, memory and completion in shared/;
+  generated copies checked by sync_kit.py and validate_kit.py across three tools.
+- Replaced mandatory reports/agent chains with proportional procedures and concise results.
+- Added acceptance-to-check mapping, evidence reuse criteria and rechecks after review fixes.
+- Checkpoint all task types; separate durable shared facts from private local task state.
+- Fixed loop completion with blocked subtasks; missing required verification blocks Done.
+- Added configurable project-check runner and adaptable quality CI; invalid/missing checks fail.
+- Added behavioral evaluation scenarios and runner/three-kit validator regression tests.
+- Removed line-count requirements for skills. Preserved legacy plan.md as history only.
+- Security CI supports Codex and fails for missing scanner/required auditor.
+- Migration must preserve customized instructions and sanitize previously private memory.
+
+## [1.2.0] — 2026-06-10
+
+### Added
+- **`/loop`** — iterative pipeline for large tasks: decompose into a persisted subtask
+  plan (`.project-context/plans/`), clarify everything upfront, then per subtask:
+  implement → test → verify against plan. Resumable (`/loop resume`), with loop guards
+  (blocked subtasks, two-strikes rule, scope-creep ban) and final plan reconciliation.
+- **Claude Code harness enforcement** (`settings_folder/`): `settings.json` template
+  with permissions (read-only allowed, commit/push ask, force-push/secret-files deny)
+  and a `PreToolUse` hook (`precommit_guard.py`) that blocks agent `git commit` when
+  staged changes contain secrets — `--no-verify` from the agent is blocked too.
+- **Tests for the kit's own scripts** (`tests/`): secret_scan patterns/scopes/exit codes,
+  dependency_audit modes, precommit_guard blocking logic, validate_kit checks — wired
+  into CI.
+- **EXAMPLE_RUN.md** — golden transcript of `/develop` and `/loop`.
+- **LICENSE** (MIT), upgrade-path section in README.
+
+### Changed
+- **All stub skills rewritten** with real procedures, gates, and output contracts:
+  start, build, test, debug, refactor, docs, commit-message, migration, performance,
+  api-contract, ci-cd, dependency-update (both sets, 21 skills each in parity).
+- `secret_scan.py`: gitleaks and the regex fallback now scan the **same diff scope**
+  (diff fed to gitleaks via stdin; supports new `gitleaks stdin` and legacy
+  `detect --pipe` CLIs); added Stripe/Anthropic patterns.
+- `dependency_audit.py`: missing auditors are advisory (exit 0) by default as
+  documented; `--strict` restores fail-on-missing for CI that installs auditors.
+- `ci-security.yml`: installs `pip-audit`, documents `--strict`.
+- pre-commit hook: finds `python3`/`python`/`py` (Windows Git Bash support).
+- `validate_kit.py`: skill parity is now an error; added byte-level content-parity
+  check for shared scripts, stub detection (min body substance), settings-template
+  validation, single-README check.
+- **Cursor set unified**: single install target `.cursor/` everywhere (removed the
+  contradictory `.cursor_workflow/` path), `.cursor/` is committed (not gitignored),
+  explicit stage↔role mapping to the Claude subagent roster in `10-routing.mdc`.
+
+### Removed
+- `README_FINAL.md` (drift twin of README.md).
+
 ## [1.1.0] — 2026-06-01
 
 ### Added

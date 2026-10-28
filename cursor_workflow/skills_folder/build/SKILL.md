@@ -1,29 +1,16 @@
 ---
 name: build
-description: "Manual workflow: analyze the repository and build or refresh local .project-context."
+description: "Analyze an existing repository and create or refresh project context; this skill does not compile the app."
 ---
 
-# /build
+# build
 
-Use when the user explicitly invokes `/build`.
+Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
+memory and concise-output policies apply throughout this procedure.
 
-Goal: analyze existing repo and create/update `.project-context/`.
-
-Do:
-1. Inspect README, manifests, lockfiles, configs, tests, docs, source tree.
-2. Inspect `.cursor_workflow/rules/agents/`.
-3. Detect stack, commands, architecture, conventions, risks.
-4. Create/update context files including `agent-library.md` and `agent-routing.md`.
-5. Do not modify product code.
-6. Do not commit.
-
-Final output:
-
-```md
-## /build completed
-### Detected stack
-### Context files created/updated
-### Commands detected
-### Risks / unknowns
-### Recommended next step
-```
+## Procedure
+1. Read actual manifests, entry points, test layout, configs and CI; use installed detect_stack.py if useful.
+2. Derive architecture, commands, conventions, testing strategy and risks with source references. Distinguish detected facts from proposals.
+3. Merge durable facts into .project-context/working-context.md, commands.md, test-strategy.md and other needed documents. Preserve manual notes; do not create empty files.
+4. Mark commands read from configuration as detected, not executed. Record missing project quality checks.
+5. Apply the shared memory policy. Do not install dependencies, compile or modify product code merely to collect context.

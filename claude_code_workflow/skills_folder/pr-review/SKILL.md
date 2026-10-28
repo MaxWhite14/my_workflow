@@ -1,40 +1,16 @@
 ---
-description: "Review changes against git diff (staged + uncommitted) for correctness, scope, security, and PR readiness."
+name: pr-review
+description: "Review a task or branch diff for defects, regressions and test adequacy without editing code."
 ---
 
-# /pr-review
+# pr-review
 
-Use when the user explicitly invokes `/pr-review`.
+Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
+memory and concise-output policies apply throughout this procedure.
 
-Reviews changes against git diff — what is staged or uncommitted relative to the base branch.
-
-Do:
-1. Read relevant `.project-context`.
-2. Run `git status` and `git diff` (staged + unstaged).
-3. Check:
-   - diff matches the intended change and nothing more;
-   - no secrets or credentials present;
-   - no debug/print statements left in;
-   - no merge conflict markers;
-   - public API changes are intentional;
-   - correctness, edge cases, backward compatibility;
-   - test coverage for changed code;
-   - security-sensitive paths (auth, input, SQL, shell, filesystem).
-4. Do not edit code unless explicitly asked.
-5. Separate blocking issues from suggestions.
-
-## Output
-
-```md
-### pr-review verdict
-Approved / Changes requested
-
-### Blocking issues
-[list or "none"]
-
-### Suggestions
-[list or "none"]
-
-### Notes
-[anything the author should be aware of]
-```
+## Procedure
+1. Establish the intended comparison/base. Include committed task changes, staged/unstaged edits and new files as appropriate; distinguish pre-existing user work.
+2. Inspect surrounding code and callers, acceptance criteria and check evidence.
+3. Review correctness, compatibility, relevant security and whether tests detect realistic failure modes.
+4. Report actionable findings by severity with file/line and consequence. Separate blockers from optional suggestions; omit empty sections.
+5. If no findings, say so briefly and identify material verification limits. Do not fix or publish unless requested.

@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Scan the current git diff for likely secrets.
+"""Scan a git diff for likely secrets.
+
+Scope (identical for every engine — no mixed-scope results):
+  default   : staged + unstaged changes vs HEAD
+  --staged  : only what is about to be committed (used by the pre-commit hook)
 
 Strategy:
-1. If `gitleaks` is installed, run it (authoritative).
-2. Always also run a lightweight regex fallback over the staged+unstaged diff,
+1. Compute the diff once.
+2. If `gitleaks` is installed, feed that same diff to it via stdin
+   (supports both the new `gitleaks stdin` and the legacy `detect --pipe` CLI).
+3. Always also run a lightweight regex fallback over the same diff,
    so the check still produces signal when gitleaks is absent.
 
 Exit code: 0 = clean, 1 = potential secrets found, 2 = could not run.
-Intended to be advisory input for /security-review and /pr pre-flight.
 """
 import re
 import shutil
@@ -22,30 +27,53 @@ PATTERNS = [
     ("Slack token", r"xox[baprs]-[0-9A-Za-z-]{10,}"),
     ("Google API key", r"AIza[0-9A-Za-z_\-]{35}"),
     ("GitHub token", r"gh[pousr]_[0-9A-Za-z]{36,}"),
+    ("Stripe live key", r"sk_live_[0-9a-zA-Z]{24,}"),
+    ("Anthropic API key", r"sk-ant-[A-Za-z0-9_\-]{20,}"),
     ("JWT", r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
 ]
 
 
-def run(cmd):
-    return subprocess.run(cmd, text=True, capture_output=True)
+def run(cmd, **kwargs):
+    return subprocess.run(cmd, text=True, capture_output=True, **kwargs)
 
 
 def git_diff(staged=False):
     if staged:
-        # only what is about to be committed — used by the pre-commit hook
         return run(["git", "diff", "--cached"]).stdout
-    # staged + unstaged changes vs HEAD
     out = run(["git", "diff", "HEAD"])
     if out.returncode != 0:
-        # repo with no commits yet — diff against empty tree
+        # repo with no commits yet — fall back to plain worktree diff
         out = run(["git", "diff"])
     return out.stdout
 
 
+def gitleaks_scan(diff):
+    """Run gitleaks over the given diff text. Returns True if leaks found,
+    None if gitleaks could not be used."""
+    if not shutil.which("gitleaks"):
+        return None
+    # gitleaks >= 8.19: `gitleaks stdin`; older: `gitleaks detect --pipe`
+    for cmd in (["gitleaks", "stdin", "--no-banner", "--redact"],
+                ["gitleaks", "detect", "--pipe", "--no-banner", "--redact"]):
+        res = run(cmd, input=diff)
+        combined = (res.stdout or "") + (res.stderr or "")
+        if res.returncode == 0:
+            print(combined or "(no output)")
+            return False
+        if res.returncode == 1 and "unknown command" not in combined.lower() \
+                and "unknown flag" not in combined.lower():
+            print(combined or "(no output)")
+            return True
+        # CLI shape not supported by this gitleaks version — try the next one
+    print("gitleaks present but no supported CLI mode worked — regex fallback only")
+    return None
+
+
 def regex_scan(diff):
     findings = []
-    for lineno, line in enumerate(diff.splitlines(), 1):
-        if not line.startswith("+"):  # only inspect added lines
+    for line in diff.splitlines():
+        # only inspect added lines, skip the +++ file header
+        if not line.startswith("+") or line.startswith("+++"):
             continue
         for name, pat in PATTERNS:
             if re.search(pat, line):
@@ -53,25 +81,28 @@ def regex_scan(diff):
     return findings
 
 
-def main():
-    staged = "--staged" in sys.argv[1:]
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    staged = "--staged" in argv
     try:
         diff = git_diff(staged=staged)
     except Exception as exc:  # noqa: BLE001
         print(f"secret_scan: could not read git diff: {exc}")
         return 2
 
+    scope = "staged changes" if staged else "staged + unstaged changes vs HEAD"
+    print(f"scope: {scope}")
+
     found = False
 
-    if shutil.which("gitleaks"):
-        print("== gitleaks ==")
-        res = run(["gitleaks", "protect", "--staged", "--no-banner", "--redact"])
-        print(res.stdout or res.stderr or "(no output)")
-        if res.returncode != 0:
-            found = True
-    else:
-        print("== gitleaks not installed — using regex fallback only ==")
-        print("   install: https://github.com/gitleaks/gitleaks")
+    print("\n== gitleaks ==")
+    leaks = gitleaks_scan(diff)
+    if leaks is None:
+        if not shutil.which("gitleaks"):
+            print("gitleaks not installed — regex fallback only")
+            print("install: https://github.com/gitleaks/gitleaks")
+    elif leaks:
+        found = True
 
     print("\n== regex fallback (added lines in diff) ==")
     findings = regex_scan(diff)

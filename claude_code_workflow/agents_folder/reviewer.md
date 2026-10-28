@@ -26,26 +26,7 @@ is fine, say so briefly; if it is not, be specific and blunt.
 - **Hygiene:** no debug/print left in, no commented-out blocks, no stray TODOs, no merge markers.
 - **Security smell:** flag anything touching auth/secrets/SQL/shell/input and defer to `/security-review`.
 
-## Output
-
-```md
-### Review verdict
-Approved / Changes requested
-
-### Blocking issues
-| Severity | Issue | Location | Why it matters |
-|---|---|---|---|
-[or "none"]
-
-### Suggestions (non-blocking)
-[list or "none"]
-
-### Test adequacy
-[assessment]
-
-### Risks / follow-ups
-[list or "none"]
-```
-
-Separate blocking issues from suggestions. Cite `file:line`. Never claim something
-was verified by running it unless you actually ran it.
+## Reporting
+Follow `.agent-workflow/WORKFLOW.md` for check reuse, memory and concise output.
+Report actionable findings with severity, location and evidence; omit empty sections.
+Never claim a check ran without evidence. Missing required checks leave work unverified.

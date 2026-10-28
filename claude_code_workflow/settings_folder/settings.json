@@ -1,0 +1,54 @@
+{
+  "$comment": "Workflow-kit enforcement template. Copy to <project>/.claude/settings.json (merge if one exists) and copy precommit_guard.py to <project>/.claude/hooks/. Permissions: read-only commands run without prompts, commits/pushes always ask, force-push and secret files are denied. Hooks: deterministic secret gate before any `git commit` the agent runs.",
+  "permissions": {
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git branch:*)",
+      "Bash(git blame:*)",
+      "Bash(ls:*)",
+      "Bash(pwd)",
+      "Bash(which:*)",
+      "Bash(grep:*)",
+      "Bash(rg:*)",
+      "Bash(find:*)",
+      "Bash(wc:*)",
+      "Bash(python3 .claude/scripts/secret_scan.py:*)",
+      "Bash(python3 .claude/scripts/dependency_audit.py:*)",
+      "Bash(python3 .claude/scripts/detect_stack.py)",
+      "Bash(python3 .claude/scripts/detect_changed_files.py)"
+    ],
+    "ask": [
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(git merge:*)",
+      "Bash(git rebase:*)",
+      "Bash(git reset:*)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git clean -fd:*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/*.pem)",
+      "Read(./**/id_rsa)",
+      "Read(./**/credentials.json)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/precommit_guard.py"
+          }
+        ]
+      }
+    ]
+  }
+}

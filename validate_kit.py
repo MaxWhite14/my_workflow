@@ -1,155 +1,117 @@
 #!/usr/bin/env python3
-"""Validate the AI Dev Workflow Kit for internal consistency.
-
-Checks both claude_code_workflow/ and cursor_workflow/:
-  1. every skill has SKILL.md with frontmatter (description; name for cursor);
-  2. claude and cursor expose the SAME set of skill names (parity);
-  3. no active file references removed mechanisms (commands_folder, .claude/commands)
-     or the obsolete standalone /review command;
-  4. security scripts referenced by the workflow actually exist;
-  5. cursor rules (.mdc) all have frontmatter.
-
-plan.md is treated as a historical design document and is excluded from the
-drift checks (it documents how the kit was designed, not the live config).
-
-Exit code: 0 = all good, 1 = problems found.
-"""
+"""Check metadata, references and generated parity across all three kits."""
+import importlib.util
+import json
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-SETS = {
-    "claude": ROOT / "claude_code_workflow",
-    "cursor": ROOT / "cursor_workflow",
-}
-EXCLUDE_NAMES = {"plan.md"}
-REQUIRED_SCRIPTS = ["secret_scan.py", "dependency_audit.py"]
-
+SETS = {name: ROOT / folder for name, folder in (
+    ("claude", "claude_code_workflow"), ("cursor", "cursor_workflow"),
+    ("codex", "codex_workflow"))}
 errors = []
-warnings = []
 
 
-def err(msg):
-    errors.append(msg)
-
-
-def warn(msg):
-    warnings.append(msg)
-
-
-def has_frontmatter(text):
-    return bool(re.match(r"^---\n.*?\n---\n", text, re.DOTALL))
-
-
-def frontmatter_block(text):
-    m = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
-    return m.group(1) if m else ""
+def err(message):
+    errors.append(message)
 
 
 def skill_names(base):
-    sf = base / "skills_folder"
-    if not sf.is_dir():
-        return set()
     names = set()
-    for d in sorted(sf.iterdir()):
-        if not d.is_dir():
+    for folder in sorted((base / "skills_folder").glob("*")):
+        if not folder.is_dir():
             continue
-        sk = d / "SKILL.md"
-        if not sk.exists():
-            err(f"[{base.name}] skill '{d.name}' has no SKILL.md")
+        names.add(folder.name)
+        path = folder / "SKILL.md"
+        if not path.exists():
+            err(f"{folder}: missing SKILL.md")
             continue
-        txt = sk.read_text(encoding="utf-8")
-        if not has_frontmatter(txt):
-            err(f"[{base.name}] {d.name}/SKILL.md missing frontmatter")
-        else:
-            fm = frontmatter_block(txt)
-            if "description:" not in fm:
-                err(f"[{base.name}] {d.name}/SKILL.md frontmatter missing 'description:'")
-            if base.name == "cursor_workflow" and "name:" not in fm:
-                err(f"[{base.name}] {d.name}/SKILL.md frontmatter missing 'name:'")
-        names.add(d.name)
+        text = path.read_text(encoding="utf-8")
+        match = re.match(r"^---\n(.*?)\n---\n(.*)", text, re.S)
+        if not match:
+            err(f"{path}: missing frontmatter")
+            continue
+        fields = dict(re.findall(r"^(name|description):\s*(.+)$", match[1], re.M))
+        if fields.get("name") != folder.name or not fields.get("description", "").strip(' "\''):
+            err(f"{path}: name/description missing or invalid")
+        body = match[2]
+        # Check a procedure, not a minimum amount of prose.
+        if not re.search(r"^## Procedure\n\S", body, re.M) or re.search(r"\[TODO[^\]]*\]", body):
+            err(f"{path}: unfinished skill stub / missing procedure")
     return names
 
 
-def check_drift(base):
-    patterns = [
-        (r"commands_folder", "reference to removed commands_folder"),
-        (r"\.claude/commands", "reference to removed .claude/commands"),
-        (r"/review(?![\w-])", "obsolete standalone /review (use /pr-review or /review-code)"),
-    ]
-    for path in base.rglob("*"):
-        if path.is_dir() or path.suffix not in {".md", ".mdc"}:
+def check_links(path):
+    text = path.read_text(encoding="utf-8")
+    for link in re.findall(r"\[[^\]]*\]\(([^)]+)\)", text):
+        if "://" in link or link.startswith("#"):
             continue
-        if path.name in EXCLUDE_NAMES:
-            continue
-        text = path.read_text(encoding="utf-8", errors="ignore")
-        for pat, desc in patterns:
-            for m in re.finditer(pat, text):
-                # allow 'code review', 'diff review', 'security review' phrasings:
-                # those don't match the /review pattern since it requires a leading slash.
-                line = text[: m.start()].count("\n") + 1
-                err(f"[{base.name}] {path.relative_to(ROOT)}:{line} — {desc}")
-
-
-def check_scripts(base):
-    sf = base / "scripts_folder"
-    for s in REQUIRED_SCRIPTS:
-        if not (sf / s).exists():
-            err(f"[{base.name}] missing security script: scripts_folder/{s}")
-
-
-def check_cursor_rules():
-    rf = SETS["cursor"] / "rules_folder"
-    if not rf.is_dir():
-        return
-    for mdc in sorted(rf.glob("*.mdc")):
-        if not has_frontmatter(mdc.read_text(encoding="utf-8")):
-            err(f"[cursor_workflow] rules/{mdc.name} missing frontmatter")
-
-
-def check_required_files():
-    for name in ("VERSION", "CHANGELOG.md"):
-        if not (ROOT / name).exists():
-            err(f"missing kit file: {name}")
-    for base in SETS.values():
-        if base.is_dir() and not (base / "DEFINITION_OF_DONE.md").exists():
-            err(f"[{base.name}] missing DEFINITION_OF_DONE.md")
+        target = link.split("#", 1)[0]
+        if not (path.parent / target).exists():
+            err(f"{path}: broken local reference {target}")
 
 
 def main():
-    for base in SETS.values():
+    errors.clear()
+    for name in ("VERSION", "CHANGELOG.md", "LICENSE", "README.md", "sync_kit.py",
+                 "shared/WORKFLOW.md", "shared/DEFINITION_OF_DONE.md",
+                 "shared/QUALITY.md", "shared/scripts/run_checks.py",
+                 "shared/SKILL_ROUTING.md", "shared/profiles/ml-backend.md",
+                 "shared/scripts/skill_catalog.py", "shared/SWARM.md"):
+        if not (ROOT / name).is_file():
+            err(f"missing kit file: {name}")
+    if (ROOT / "README_FINAL.md").exists():
+        err("README_FINAL.md exists — use one root README")
+    workflow = ROOT / "shared/WORKFLOW.md"
+    if workflow.is_file() and "SWARM.md" not in workflow.read_text(encoding="utf-8"):
+        err("shared/WORKFLOW.md does not reference the swarm policy (SWARM.md)")
+    canonical = skill_names(ROOT / "shared")
+    for name, base in SETS.items():
         if not base.is_dir():
-            err(f"missing set: {base.name}")
-            continue
-        check_drift(base)
-        check_scripts(base)
-
-    check_required_files()
-
-    claude_names = skill_names(SETS["claude"])
-    cursor_names = skill_names(SETS["cursor"])
-    only_claude = claude_names - cursor_names
-    only_cursor = cursor_names - claude_names
-    if only_claude:
-        warn(f"skills only in claude: {sorted(only_claude)}")
-    if only_cursor:
-        warn(f"skills only in cursor: {sorted(only_cursor)}")
-
-    check_cursor_rules()
-
-    print(f"skills: claude={len(claude_names)} cursor={len(cursor_names)}")
-    if warnings:
-        print("\nWARNINGS:")
-        for w in warnings:
-            print(f"  ! {w}")
+            err(f"missing set: {name}")
+        names = skill_names(base)
+        if canonical - names:
+            err(f"skills missing in {name}: {sorted(canonical - names)}")
+        if names - canonical:
+            err(f"skills only in {name}: {sorted(names - canonical)}")
+        for script in ("secret_scan.py", "dependency_audit.py"):
+            if not (base / "scripts_folder" / script).exists():
+                err(f"{name}: missing {script}")
+        for path in base.rglob("*"):
+            if path.suffix not in {".md", ".mdc"} or path.name == "plan.md":
+                continue
+            text = path.read_text(encoding="utf-8")
+            for obsolete in (r"commands_folder", r"\.claude/commands", r"(?<![\w/])/review(?![\w-])"):
+                if re.search(obsolete, text):
+                    err(f"{path}: obsolete mechanism {obsolete}")
+    settings = SETS["claude"] / "settings_folder/settings.json"
+    try:
+        data = json.loads(settings.read_text(encoding="utf-8"))
+        if not all(key in data for key in ("permissions", "hooks")):
+            err("settings.json missing hooks/permissions")
+    except (OSError, ValueError):
+        err("settings.json missing or invalid")
+    for path in (SETS["cursor"] / "rules_folder").glob("*.mdc"):
+        if not re.match(r"^---\n.*?\n---\n", path.read_text(), re.S):
+            err(f"{path}: missing frontmatter")
+    if (ROOT / "sync_kit.py").exists():
+        spec = importlib.util.spec_from_file_location("kit_sync_check", ROOT / "sync_kit.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        try:
+            for path in module.sync(ROOT, check=True):
+                err(f"generated content drift: {path}")
+        except OSError as exc:
+            err(f"cannot verify generated copies: {exc}")
+    for path in [ROOT / "README.md", *(ROOT / "shared").rglob("*.md")]:
+        if path.exists():
+            check_links(path)
     if errors:
-        print("\nERRORS:")
-        for e in errors:
-            print(f"  ✖ {e}")
-        print(f"\nFAILED: {len(errors)} error(s)")
+        print("\n".join(errors))
+        print(f"FAILED: {len(errors)} errors")
         return 1
-    print("\nOK: kit is consistent")
+    print(f"OK: kit is consistent; {len(canonical)} skills x {len(SETS)} tools")
     return 0
 
 

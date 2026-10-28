@@ -1,45 +1,15 @@
 ---
 name: review-code
-description: "Review a file or piece of code locally as-is — no git diff, no branch comparison."
+description: "Review specified files or code as-is, without inferring the target from Git history."
 ---
 
-# /review-code
+# review-code
 
-Use when the user explicitly invokes `/review-code [file or description]`.
+Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
+memory and concise-output policies apply throughout this procedure.
 
-Reviews code as-is locally — no git diff, no branch comparison.
-
-## Scope
-
-If the user passes a file path or description — use that as the review target.
-
-If no target is given — ask: "Which file or piece of code should I review?"
-
-Do not infer scope from git history.
-
-## Steps
-
-1. Read the target file(s) in full.
-2. Read relevant `.project-context` if available.
-3. Review for:
-   - correctness and logic errors;
-   - edge cases and boundary conditions;
-   - code clarity and naming;
-   - test coverage (does it exist, is it adequate);
-   - security issues (input validation, injection, secrets);
-   - adherence to project conventions.
-4. Do not edit code unless explicitly asked.
-5. Separate blocking issues from suggestions.
-
-## Output
-
-```md
-### review-code verdict
-Looks good / Issues found
-
-### Blocking issues
-[list or "none"]
-
-### Suggestions
-[list or "none"]
-```
+## Procedure
+1. Use the supplied target; ask for one if absent.
+2. Read the target and relevant callers/context. Check correctness, boundaries, compatibility, security and behavioral test adequacy. Flag comments and docstrings that break the shared convention: missing or non-PEP 257 docstrings, narration of obvious code, stale or commented-out code.
+3. Cite actionable findings with location and consequence; distinguish confirmed defects from uncertainty.
+4. Do not edit code or claim execution without evidence. A clean review does not imply tests passed.

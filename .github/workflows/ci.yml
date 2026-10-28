@@ -16,6 +16,8 @@ jobs:
           python-version: '3.x'
       - name: validate kit consistency
         run: python3 validate_kit.py
+      - name: run kit tests
+        run: python3 -m unittest discover -s tests -v
       - name: compile python scripts
         run: python3 -m py_compile $(git ls-files '*.py')
       - name: shell syntax

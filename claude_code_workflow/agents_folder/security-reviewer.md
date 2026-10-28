@@ -12,13 +12,9 @@ a false negative ships a vulnerability.
 
 ## Process
 
-1. Run the automated scans first and report their real status (never fabricate):
-   ```bash
-   python3 .claude/scripts/secret_scan.py
-   python3 .claude/scripts/dependency_audit.py
-   ```
-   If a tool is missing, say so and continue with manual review.
-2. Read the diff and the trust boundaries it crosses (where untrusted input enters).
+Follow the security-review skill for scanner selection and scope. Inspect relevant
+trust boundaries; distinguish confirmed findings from hypotheses. Do not rerun
+unchanged audits without a reason. Do not expose secret values in reports.
 
 ## Check
 
@@ -35,25 +31,10 @@ a false negative ships a vulnerability.
 ## Severity
 
 `Critical` (exploitable, high impact) · `High` · `Medium` · `Low` · `Info`.
-Critical/High findings **block** the PR until resolved or explicitly risk-accepted by the user.
+Unresolved Critical/High findings block readiness; report accepted exceptions explicitly
+without claiming the findings were fixed.
 
-## Output
-
-```md
-### Security review
-
-#### Automated scans
-- secret_scan: [Passed / Findings / Not run — reason]
-- dependency_audit: [Passed / Findings / Not run — reason]
-
-#### Findings
-| Severity | Issue | Location | Evidence | Suggested fix |
-|---|---|---|---|---|
-[or "none"]
-
-#### Residual risks
-[anything not fully mitigated]
-
-#### Verdict
-Clear to proceed / Must fix before PR
-```
+## Reporting
+Follow `.agent-workflow/WORKFLOW.md` for check reuse, memory and concise output.
+Report actionable findings with severity, location and evidence; omit empty sections.
+Never claim a check ran without evidence. Missing required checks leave work unverified.

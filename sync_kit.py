@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Generate portable kit copies from shared sources; --check never writes."""
+import argparse
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+SETS = {"claude": "claude_code_workflow", "cursor": "cursor_workflow", "codex": "codex_workflow"}
+
+
+def expected_files(root=ROOT):
+    files = {}
+    shared = root / "shared"
+    files[root / "INSTALL.md"] = (shared / "INSTALL.md").read_bytes()
+    for tool, folder in SETS.items():
+        base = root / folder
+        for source in shared.rglob("*"):
+            if source.is_file() and "__pycache__" not in source.parts and source.name != ".DS_Store":
+                relative = source.relative_to(shared)
+                if relative.parts[0] == "skills_folder":
+                    target = base / relative
+                elif str(relative) == "DEFINITION_OF_DONE.md":
+                    target = base / relative
+                else:
+                    target = base / "common" / relative
+                files[target] = source.read_bytes()
+                if tool == "codex" and source.name == "SKILL.md" and relative.parts[0] == "skills_folder":
+                    files[target.parent / "agents/openai.yaml"] = b"policy:\n  allow_implicit_invocation: true\n"
+        # Existing security tools remain canonical in Claude's source directory.
+        if tool != "claude":
+            for source in (root / SETS["claude"] / "scripts_folder").rglob("*"):
+                if source.is_file() and "__pycache__" not in source.parts and source.name != ".DS_Store":
+                    files[base / "scripts_folder" / source.relative_to(root / SETS["claude"] / "scripts_folder")] = source.read_bytes()
+        adapter = (
+            "# Project workflow\n\n"
+            "Read `.agent-workflow/WORKFLOW.md` before task work. It defines shared\n"
+            "verification, memory, completion and concise-response requirements.\n"
+            "Apply it to ordinary requests as well as explicit skills.\n"
+            "Select relevant enabled skills yourself using `.agent-workflow/SKILL_ROUTING.md`;\n"
+            "include compatible personal/project skills, without asking the user to route.\n"
+            "Work as the head of a swarm per `.agent-workflow/SWARM.md`: split work above a\n"
+            "tiny edit into small briefed worker tasks, evaluate each result, integrate what\n"
+            "passes; keep scope, integration, final verification and the reply in the head.\n"
+            "Use `DEFINITION_OF_DONE.md` for completion; do not print its checklist.\n"
+        )
+        if tool == "claude":
+            files[base / "CLAUDE.md"] = (adapter + "\n@.agent-workflow/WORKFLOW.md\n").encode()
+        elif tool == "codex":
+            files[base / "AGENTS.md"] = adapter.encode()
+        else:
+            files[base / "rules_folder/00-global.mdc"] = (
+                '---\ndescription: "Shared project workflow"\nalwaysApply: true\n---\n\n' + adapter
+            ).encode()
+        skill_dir = {"claude": ".claude/skills", "cursor": ".cursor/skills", "codex": ".agents/skills"}[tool]
+        script_dir = {"claude": ".claude/scripts", "cursor": ".cursor/scripts", "codex": ".codex/scripts"}[tool]
+        entry = {"claude": "CLAUDE.md", "cursor": ".cursor/rules/00-global.mdc", "codex": "AGENTS.md"}[tool]
+        source_entry = "rules_folder/00-global.mdc" if tool == "cursor" else entry
+        install = f'''# Installation: {tool}
+
+Agent: follow [the installation guide](common/INSTALL.md), then use these mappings.
+
+Install from `{folder}/` into the target project, preserving local customizations:
+- `{source_entry}` -> `{entry}` (merge existing instructions).
+- `common/` -> `.agent-workflow/` (includes WORKFLOW.md, QUALITY.md and runner).
+- `DEFINITION_OF_DONE.md` -> project root (merge project-specific criteria).
+- `skills_folder/` -> `{skill_dir}/`.
+- `scripts_folder/` -> `{script_dir}/`.
+
+Automatic selection is enabled for the kit skills. Read
+`.agent-workflow/SKILL_ROUTING.md` for discovery and composition of personal,
+project and host-exposed plugin skills. The local catalog is read-only; it does
+not install/register foreign skills or override host-disabled/explicit-only ones.
+Known additional libraries can be queried with --extra-root. Do not copy all
+personal skills or plugin caches into the project. Keep private absolute paths
+in local task notes only. Restart/reload the host if new skills are not discovered.
+
+Keep `.agent-workflow/`, tool instructions/skills/scripts and sanitized durable
+`.project-context/` facts version controlled. Ignore `.project-context/local/`
+and tool-local caches/settings. Do not add a blanket `.project-context/` ignore.
+
+Upgrade: preserve existing manual memory. If `.project-context/` was previously
+ignored, keep legacy files private until inspected and sanitized; move private
+notes under `local/` or keep explicit ignore entries. Never unignore it wholesale.
+Remove/replace only obsolete workflow-kit rules after comparing local edits;
+old stage gates and verbose output templates must not stay active alongside v2.
+Historical `plan.md` is not an installation source. The swarm policy in
+`.agent-workflow/SWARM.md` uses the host's native subagents when available and
+falls back to sequential slices otherwise; no role library is required for it.
+
+Configure actual required project checks from manifests/existing CI using
+`.agent-workflow/QUALITY.md`. Adapt the quality CI template for project runtime,
+locked dependencies and services if equivalent required checks do not exist.
+Missing commands/setup remain an explicit installation gap; do not claim CI is
+enforced or branch protection enabled without checking the target repository.
+Do not overwrite existing hooks, settings, CI or branch protection blindly.
+
+Do not install dependencies, modify product code, commit, push or change remote
+settings merely to install instructions. Show a concise diff summary and gaps.
+Security templates and hooks are separate options; their scanner coverage is
+limited and they do not enforce application tests or prove semantic correctness.
+'''
+        if tool == "claude":
+            install += (
+                "\nOptionally merge settings_folder/settings.json into .claude/settings.json and\n"
+                "copy precommit_guard.py into .claude/hooks/. Preserve existing permissions/hooks.\n"
+                "Copy `agents_folder/swarm-*.md` into `.claude/agents/` to give the head the\n"
+                "scout/builder/checker workers from SWARM.md with restricted tools; the rest of\n"
+                "agents_folder/ is an optional role library. Built-in subagents also work.\n"
+            )
+        files[base / "readme.md"] = install.encode()
+        files[base / "PROMPT_TO_INSTALL.md"] = (
+            f"# Install {tool}\n\n```text\nFind the supplied {folder} folder (its location may vary). Read its\n"
+            "common/INSTALL.md and readme.md, then install into the target project,\n"
+            "following its mappings, migration and preservation rules. Configure project\n"
+            "checks from actual manifests/CI. Report unresolved setup concisely.\n```\n"
+        ).encode()
+    return files
+
+
+def sync(root=ROOT, check=True):
+    different = []
+    for path, content in expected_files(root).items():
+        if not path.exists() or path.read_bytes() != content:
+            different.append(str(path.relative_to(root)))
+            if not check:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+    return different
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--check", action="store_true")
+    mode.add_argument("--write", action="store_true")
+    args = parser.parse_args()
+    changed = sync(check=args.check)
+    if args.check and changed:
+        print("Generated kit drift:\n" + "\n".join(changed))
+        return 1
+    print(f"{'Checked' if args.check else 'Updated'} kit copies ({len(changed)} differences)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

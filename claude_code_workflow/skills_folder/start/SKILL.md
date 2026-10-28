@@ -1,33 +1,16 @@
 ---
-description: "Manual workflow: initialize project context, product brief, roadmap, backlog, and bootstrap checklist from a new project idea."
+name: start
+description: "Turn a new project idea into a concise project brief, initial decisions and actionable roadmap."
 ---
 
-# /start
+# start
 
-Use when the user explicitly invokes:
+Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
+memory and concise-output policies apply throughout this procedure.
 
-```text
-/start <project description>
-```
-
-Goal: initialize a new or empty project before code exists.
-
-Do:
-1. Parse product idea, users, MVP, non-goals, constraints.
-2. Create `.project-context/`.
-3. Create project brief, roadmap, backlog, bootstrap checklist, initial decisions.
-4. Mark assumptions and open questions.
-5. Do not create product code unless explicitly asked.
-6. Do not install dependencies.
-7. Do not commit.
-
-Final output:
-
-```md
-## /start completed
-### Project summary
-### MVP direction
-### Context files created
-### Open questions
-### Recommended next step
-```
+## Procedure
+1. Establish users, problem, success criteria, constraints and non-goals; ask only material unanswered questions.
+2. Record agreed facts and clearly labeled proposals in .project-context/. Keep the working-context index short.
+3. Create an ordered roadmap with observable acceptance criteria; put active task state in local/tasks/.
+4. Identify the initial runtime/test/CI setup and unresolved choices. Scaffolding or dependency installation requires scope covering implementation.
+5. Report the proposed next implementation slice briefly; do not imply that planning delivered a working product.

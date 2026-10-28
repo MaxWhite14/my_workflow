@@ -1,22 +1,7 @@
 ---
-description: "Testing standards and verification strategy"
+description: "Use shared verification rules and the test skill"
 alwaysApply: false
 ---
 
-# Testing Rules
-
-When changing behavior:
-
-1. Prefer existing test framework.
-2. Add the smallest useful test.
-3. For bug fixes, add regression tests when feasible.
-4. Run targeted tests first.
-5. Run broader checks when feasible.
-6. Never invent successful test results.
-
-Use statuses:
-
-- Passed
-- Failed
-- Not run
-- Skipped
+Read `.agent-workflow/WORKFLOW.md` if not already loaded.
+Use shared verification rules and the test skill. Reuse valid evidence; missing required checks block Done.

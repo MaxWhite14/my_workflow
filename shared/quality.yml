@@ -1,0 +1,16 @@
+# Adapt setup/dependency/service steps to the project before enabling this check.
+name: quality
+on:
+  pull_request:
+  push:
+    branches: [main, master, dev, develop]
+jobs:
+  project-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      # Add the project's runtime, locked dependency install and required services.
+      - run: python3 .agent-workflow/scripts/run_checks.py

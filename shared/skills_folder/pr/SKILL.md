@@ -1,0 +1,17 @@
+---
+name: pr
+description: "Prepare a concise PR description and readiness assessment from implemented changes and verification evidence."
+---
+
+# pr
+
+Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
+memory and concise-output policies apply throughout this procedure.
+
+## Procedure
+1. Identify the task/base and inspect its complete diff, new files, acceptance criteria and existing check evidence.
+2. Evaluate Definition of Done and current project CI. Reuse valid local evidence rather than rerunning by ceremony.
+3. If requirements are unmet, report blockers; a requested draft may describe them honestly but must not claim Ready.
+4. Write the concrete problem/result and relevant verification; add risks only when material. Scale length to the change.
+5. Suggest a conventional Russian commit message only if requested or useful to this PR request; do not commit/push/create a remote PR unless authorized.
+6. Update changed durable facts only once; preparing a PR is not shipment. Do not implement unrelated features.

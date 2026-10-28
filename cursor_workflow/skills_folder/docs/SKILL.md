@@ -1,15 +1,15 @@
 ---
 name: docs
-description: "Manual workflow: update or generate project documentation from actual code/context."
+description: "Update documentation to match requested or implemented behavior and verified project commands."
 ---
 
-# /docs
+# docs
 
-Use when the user explicitly invokes `/docs <scope>`.
+Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
+memory and concise-output policies apply throughout this procedure.
 
-Do:
-1. Read actual code and `.project-context/`.
-2. Update README, API docs, setup docs, or architecture notes.
-3. Do not invent unsupported behavior.
-4. Keep docs concise and practical.
-5. Mention commands and env vars accurately.
+## Procedure
+1. Inspect the target docs and relevant source/config; identify the intended audience.
+2. Make focused factual updates; preserve useful examples and avoid duplicating stable information.
+3. Check local links and executable examples where affected. Do not run app builds for plain prose edits.
+4. Update durable context only for changed facts and report concise validation limits.

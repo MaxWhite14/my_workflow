@@ -1,75 +1,16 @@
 ---
-description: "Manual workflow: perform security-focused review of current diff or requested area, backed by automated secret + dependency scans."
+name: security-review
+description: "Review security-sensitive changes or a requested security scope using evidence and applicable scanners."
 ---
 
-# /security-review
+# security-review
 
-Use when the user explicitly invokes `/security-review`, and automatically when a
-change touches security-sensitive code (see **Mandatory triggers**).
+Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
+memory and concise-output policies apply throughout this procedure.
 
-Use the `security-reviewer` subagent.
-
----
-
-## 1. Automated scans (run first)
-
-```bash
-python3 .claude/scripts/secret_scan.py        # secrets in the diff (gitleaks + regex fallback)
-python3 .claude/scripts/dependency_audit.py   # dependency vulnerabilities for the detected stack
-semgrep scan --config "p/security-audit"      # SAST — code-level vuln patterns (if semgrep installed)
-```
-
-Report each as `Passed` / `Findings` / `Not run (reason)`. Do not claim a scan
-passed if it did not run. If a tool is missing, say so and fall back to manual review.
-
----
-
-## 2. Manual review
-
-Check:
-- auth and authorization (missing checks, privilege escalation, IDOR);
-- secrets / credentials / sensitive data in code or logs;
-- SQL / query injection;
-- shell / command injection;
-- path traversal and unsafe filesystem access;
-- SSRF and outbound network calls;
-- unsafe deserialization;
-- crypto misuse (weak algorithms, hardcoded keys, missing verification);
-- dependency / config risks;
-- user input validation and output encoding.
-
----
-
-## Mandatory triggers
-
-A security review is **required** (not optional) before `/pr` when the diff touches any of:
-auth/permissions, secrets/credentials, SQL/query construction, shell execution,
-filesystem paths, deserialization, external network calls, crypto, user-input handling,
-or dependency/config changes.
-
-If triggered and skipped — `/pr` pre-flight must fail.
-
----
-
-## Output
-
-Do not modify code unless explicitly asked. Produce findings as:
-
-```md
-### Security review
-
-#### Automated scans
-- secret_scan: [Passed / Findings / Not run — reason]
-- dependency_audit: [Passed / Findings / Not run — reason]
-
-#### Findings
-| Severity | Issue | Location | Evidence | Fix |
-|---|---|---|---|---|
-| Critical/High/Medium/Low | ... | file:line | ... | ... |
-
-#### Residual risks
-[anything not fully mitigated]
-
-#### Verdict
-Clear to proceed / Must fix before PR
-```
+## Procedure
+1. Establish scope and inspect trust boundaries, authorization, input handling, SQL/shell/path construction, secrets, deserialization, network and crypto as relevant.
+2. Run the installed secret_scan.py for applicable code/config changes. Run dependency_audit.py --strict for changed manifests/locks or a requested/current audit; required missing tools are unverified.
+3. Check scanner scope before trusting it: include task commits, staged/unstaged and new files in the review. Scanner success does not prove all scope was scanned.
+4. Use project security CI/SAST where configured. Report findings with concrete path, impact and remediation; never copy secrets into output or memory.
+5. Unresolved critical/high findings block readiness. Apply fixes only within authorized scope and reverify them.

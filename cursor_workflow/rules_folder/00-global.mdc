@@ -1,133 +1,16 @@
 ---
-description: "Global always-on rules for all work in this repository"
+description: "Shared project workflow"
 alwaysApply: true
 ---
 
-# Global Rules
+# Project workflow
 
-## Two pipelines
-
-Work is split into two explicit pipelines. Do not mix them.
-
-### Pipeline 1 — Development
-
-Use for writing code, fixing bugs, refactoring, and exploring the codebase.
-
-```text
-/develop  →  clarify -> analyze -> plan -> implement -> tests -> [security review] -> code review -> update context
-/debug    →  root cause -> fix -> regression test
-/refactor →  structure changes, no behavior change
-/test     →  run checks
-/pr-review   →  review changes against git diff
-/review-code →  review a file/code locally, no git diff
-```
-
-Ends with: working, reviewed, tested code. No PR artifacts.
-
-### Pipeline 2 — PR / Merge
-
-Use when development is done and the change is ready to ship.
-
-```text
-/pr       →  pre-flight checklist -> final diff review -> PR description -> commit message -> update project memory
-/release  →  versioning -> changelog -> release notes
-```
-
-Ends with: PR description, commit message, release notes.
-
-### Rule
-
-Do not produce a PR description or commit message inside `/develop`.
-Do not implement features inside `/pr`.
-
-## Clarification policy
-
-Before starting any `/develop` task, assess whether clarification is needed.
-
-**Ask upfront when:**
-- The goal has more than one valid interpretation.
-- Success criteria or definition of done is unclear.
-- There are tech/approach choices that affect scope or risk.
-- Backward compatibility requirements are not stated.
-- The task touches multiple subsystems with unclear priority.
-
-**Do NOT ask when:**
-- The task is clear and unambiguous.
-- The answer is derivable from the codebase or `.project-context/`.
-- The question can be replaced by a safe stated assumption.
-
-Format: ask all questions in a single numbered list. Wait for answers before proceeding.
-
-**During development:** if you encounter unexpected architecture, ambiguous requirements, or multiple valid approaches with different risk profiles — stop and ask. Do not silently pick one.
-
-## Source of truth
-
-Current source code is the source of truth.
-
-`.project-context/` is guidance, not authority.
-
-If context conflicts with code:
-1. trust code;
-2. mention the mismatch;
-3. update context when appropriate.
-
-## Core rules
-
-1. Read relevant files before editing.
-2. Prefer minimal targeted changes.
-3. Do not rewrite unrelated code.
-4. Do not modify generated files unless explicitly requested.
-5. Preserve public APIs unless the task requires changing them.
-6. Use existing project conventions over generic best practices.
-7. Never claim tests passed unless they actually ran.
-8. Do not create commits unless explicitly requested.
-9. Do not store secrets, raw logs, tokens, or full diffs in `.project-context/`.
-
-## Stage gates
-
-These gates enforce the single **Definition of Done** in `DEFINITION_OF_DONE.md` —
-consult it for the full checklist; the gates below are the enforcement points.
-
-### Gate 1 — Analyze complete
-Do not edit files until: clarification done or deemed unnecessary; context read; source files inspected; affected files listed; test strategy chosen.
-
-### Gate 2 — Plan complete
-Do not implement until: goal clear; assumptions listed; affected files identified; risks listed; test coverage defined.
-
-### Gate 3 — Implementation complete
-Do not review until: requested behavior implemented; unrelated files untouched; changed files listed.
-
-### Gate 4 — Testing complete
-Do not proceed to code review until: tests added or explicitly skipped with reason; checks run; failures investigated.
-
-### Gate 5 — Code review complete
-Do not close `/develop` until: diff reviewed; edge cases checked; risks listed; changelog updated.
-
-### Gate 6 — PR pre-flight complete (Pipeline 2 only)
-Do not produce PR description until: Gates 1–5 met; no debug code; no unintended files; **mandatory security review** rule satisfied.
-
-## Mandatory security review
-
-A security review (`/security-review`) is **required, not optional**, when the diff touches any of:
-auth/permissions, secrets/credentials, SQL/query construction, shell execution, filesystem paths,
-deserialization, external network calls, crypto, user-input handling, or dependency/config changes.
-
-When triggered:
-1. run `.cursor/scripts/secret_scan.py` and `.cursor/scripts/dependency_audit.py`;
-2. perform manual review (`/security-review`);
-3. Gate 6 fails if the review was skipped or any Critical/High finding is unresolved.
-
-If no trigger applies, state that explicitly and skip.
-
-## Scope control
-
-Classify every `/develop` task:
-- Small: 1–3 files, localized behavior.
-- Medium: 4–8 files, one subsystem.
-- Large: 8+ files, cross-cutting, migrations, or public API changes.
-
-For Large tasks: propose a split; implement only the first safe slice unless user explicitly asks for the full task.
-
-## Testing honesty
-
-Use only these statuses: `Passed` / `Failed` / `Not run` / `Skipped (reason)`.
+Read `.agent-workflow/WORKFLOW.md` before task work. It defines shared
+verification, memory, completion and concise-response requirements.
+Apply it to ordinary requests as well as explicit skills.
+Select relevant enabled skills yourself using `.agent-workflow/SKILL_ROUTING.md`;
+include compatible personal/project skills, without asking the user to route.
+Work as the head of a swarm per `.agent-workflow/SWARM.md`: split work above a
+tiny edit into small briefed worker tasks, evaluate each result, integrate what
+passes; keep scope, integration, final verification and the reply in the head.
+Use `DEFINITION_OF_DONE.md` for completion; do not print its checklist.

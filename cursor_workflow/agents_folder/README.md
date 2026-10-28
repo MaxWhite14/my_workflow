@@ -1,11 +1,5 @@
-# Project-local Cursor Agent Role Library
+# Optional role library
 
-Copy these files into:
-
-```text
-.cursor_workflow/rules/agents/
-```
-
-Do not set all agents to `alwaysApply: true`.
-
-`/develop` should choose only relevant roles for the current task.
+These roles may be installed in .cursor/rules/agents/ when useful. They are not a
+required chain. Keep alwaysApply false. The shared WORKFLOW.md controls verification,
+memory and output; use the relevant shared skill for the task procedure.

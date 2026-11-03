@@ -35,6 +35,6 @@ Unresolved Critical/High findings block readiness; report accepted exceptions ex
 without claiming the findings were fixed.
 
 ## Reporting
-Follow `.agent-workflow/WORKFLOW.md` for check reuse, memory and concise output.
+Follow `.agent-workflow/WORKFLOW.md`, `.agent-workflow/VERIFICATION.md` for check reuse and `.agent-workflow/MEMORY.md` for memory; keep output concise.
 Report actionable findings with severity, location and evidence; omit empty sections.
 Never claim a check ran without evidence. Missing required checks leave work unverified.

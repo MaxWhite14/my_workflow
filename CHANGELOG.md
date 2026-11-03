@@ -2,6 +2,17 @@
 
 Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not projects that install it.
 
+## [2.4.0] — 2026-11-03
+
+- Split the shared agreement to cut per-session context: WORKFLOW.md keeps the
+  rules most tasks need (138 → 59 lines) and points to WORK.md, VERIFICATION.md
+  and MEMORY.md, which hold the full original sections verbatim.
+- Claude worker swarm-scout runs on `model: sonnet` instead of inheriting the
+  session model; scouts only locate and report facts.
+- context-maintainer, reviewer and security-reviewer point to the new detail files.
+- validate_kit requires the detail files and their pointers from WORKFLOW.md;
+  tests cover both.
+
 ## [2.3.0] — 2026-10-24
 
 - Added swarm orchestration as the default working mode: the main session is the

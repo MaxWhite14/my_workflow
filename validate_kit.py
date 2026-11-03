@@ -58,7 +58,8 @@ def main():
                  "shared/WORKFLOW.md", "shared/DEFINITION_OF_DONE.md",
                  "shared/QUALITY.md", "shared/scripts/run_checks.py",
                  "shared/SKILL_ROUTING.md", "shared/profiles/ml-backend.md",
-                 "shared/scripts/skill_catalog.py", "shared/SWARM.md"):
+                 "shared/scripts/skill_catalog.py", "shared/SWARM.md",
+                 "shared/WORK.md", "shared/VERIFICATION.md", "shared/MEMORY.md"):
         if not (ROOT / name).is_file():
             err(f"missing kit file: {name}")
     if (ROOT / "README_FINAL.md").exists():
@@ -66,6 +67,10 @@ def main():
     workflow = ROOT / "shared/WORKFLOW.md"
     if workflow.is_file() and "SWARM.md" not in workflow.read_text(encoding="utf-8"):
         err("shared/WORKFLOW.md does not reference the swarm policy (SWARM.md)")
+    # The agreement is loaded every session; details are read only via its pointers.
+    for detail in ("WORK.md", "VERIFICATION.md", "MEMORY.md"):
+        if workflow.is_file() and f"`.agent-workflow/{detail}`" not in workflow.read_text(encoding="utf-8"):
+            err(f"shared/WORKFLOW.md does not point to its details ({detail})")
     canonical = skill_names(ROOT / "shared")
     for name, base in SETS.items():
         if not base.is_dir():

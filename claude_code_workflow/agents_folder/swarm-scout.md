@@ -2,6 +2,7 @@
 name: swarm-scout
 description: Read-only worker. Use to locate code, callers, configs, tests and docs and return facts with file:line references for the head of the swarm.
 tools: Read, Grep, Glob, LS, Bash
+model: sonnet
 ---
 
 # Swarm scout

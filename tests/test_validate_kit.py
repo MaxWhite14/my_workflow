@@ -100,6 +100,19 @@ class MutatedKit(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("swarm policy", out)
 
+    def test_detects_missing_detail_file(self):
+        (self.root / "shared/MEMORY.md").unlink()
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("shared/MEMORY.md", out)
+
+    def test_detects_agreement_without_detail_pointer(self):
+        source = self.root / "shared/WORKFLOW.md"
+        source.write_text(source.read_text().replace("`.agent-workflow/VERIFICATION.md`", "the details"))
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("does not point to its details (VERIFICATION.md)", out)
+
     def test_detects_broken_reference(self):
         source = self.root / "shared/WORKFLOW.md"
         source.write_text(source.read_text() + "\n[required](missing.md)\n")

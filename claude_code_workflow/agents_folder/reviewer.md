@@ -27,6 +27,6 @@ is fine, say so briefly; if it is not, be specific and blunt.
 - **Security smell:** flag anything touching auth/secrets/SQL/shell/input and defer to `/security-review`.
 
 ## Reporting
-Follow `.agent-workflow/WORKFLOW.md` for check reuse, memory and concise output.
+Follow `.agent-workflow/WORKFLOW.md`, `.agent-workflow/VERIFICATION.md` for check reuse and `.agent-workflow/MEMORY.md` for memory; keep output concise.
 Report actionable findings with severity, location and evidence; omit empty sections.
 Never claim a check ran without evidence. Missing required checks leave work unverified.

@@ -1,12 +1,11 @@
 ---
 name: performance
-description: "Investigate or improve a specific performance problem using reproducible measurements."
+description: "Investigates or improves a specific performance problem using reproducible measurements. Use when something is slow or resource-heavy; for incorrect behavior use debug."
 ---
 
 # performance
 
-Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
-memory and concise-output policies apply throughout this procedure.
+Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output).
 
 ## Procedure
 1. Establish the workload, environment and metric; measure or obtain a trustworthy baseline.

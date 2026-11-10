@@ -33,10 +33,13 @@
 | Codex: scripts_folder/ | .codex/scripts/ |
 | Claude: CLAUDE.md | CLAUDE.md |
 | Claude: skills_folder/, scripts_folder/ | .claude/skills/, .claude/scripts/ |
+| Claude: agents_folder/swarm-*.md | .claude/agents/ |
 | Cursor: rules_folder/00-global.mdc | .cursor/rules/00-global.mdc |
 | Cursor: skills_folder/, scripts_folder/ | .cursor/skills/, .cursor/scripts/ |
 
 Копируй только перечисленное, включая вложенные agents/openai.yaml у Codex.
+Остальные файлы agents_folder/ — необязательная библиотека ролей; копируй их по
+запросу. У Cursor отображения для агентов нет.
 Не копируй весь kit поверх проекта, .git, кеши, исторические plan.md или чужую память.
 Не создавай ссылки на исходную папку: установленный workflow должен работать
 после её переноса или удаления. Версию бери из VERSION полного kit, если доступна.
@@ -67,6 +70,9 @@
   только для новых проверенных файлов. Не переноси приватную память из источника.
 - Hooks, permissions, внешние аудиторы и security CI — отдельные опции из readme.
   Копирование скрипта не означает его включение. Не делай commit/push автоматически.
+- Сторонние навыки (skills.sh, GitHub) в комплект не входят. Ставь их только по
+  запросу, после `vet_skill.py` и с закреплённой версией — см. раздел «Third-party
+  skills» в SKILL_ROUTING.md.
 
 ## 4. Проверь установленное
 

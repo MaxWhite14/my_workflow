@@ -1,7 +1,0 @@
----
-description: "For a specified file/code review use review-code"
-alwaysApply: false
----
-
-Read `.agent-workflow/WORKFLOW.md` if not already loaded.
-For a specified file/code review use review-code. Do not infer its target from Git history.

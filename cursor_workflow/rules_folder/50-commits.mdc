@@ -1,7 +1,0 @@
----
-description: "Commit only when authorized"
-alwaysApply: false
----
-
-Read `.agent-workflow/WORKFLOW.md` if not already loaded.
-Commit only when authorized. Use a concise conventional Russian subject without AI attribution.

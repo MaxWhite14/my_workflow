@@ -77,6 +77,73 @@ class Catalog(unittest.TestCase):
         records = catalog.discover([path.parent.parent, path])
         self.assertEqual(len(records), 1)
 
+    def test_oversized_skill_file_rejected_before_reading(self):
+        path = self.skill()
+        with path.open("a") as stream:
+            stream.write("x" * 4096)
+        with patch.object(catalog, "MAX_FILE", 1024):
+            record = catalog.inspect_skill(path)
+        self.assertIn("too large", record["issue"])
+        self.assertEqual(record["selection"], "review-required")
+
+    def test_single_huge_line_is_read_bounded(self):
+        folder = self.root / "skills/huge"
+        folder.mkdir(parents=True)
+        path = folder / "SKILL.md"
+        path.write_text("-" * (catalog.MAX_HEADER * 4))
+        reads = []
+        real_open = Path.open
+
+        def spy_open(self_path, *args, **kwargs):
+            stream = real_open(self_path, *args, **kwargs)
+            original = stream.readline
+            stream.readline = lambda size=-1: reads.append(size) or original(size)
+            return stream
+
+        with patch.object(catalog.Path, "open", spy_open):
+            record = catalog.inspect_skill(path)
+        self.assertEqual(record["issue"], "missing frontmatter")
+        self.assertTrue(reads and all(0 < size <= catalog.MAX_HEADER + 1 for size in reads))
+
+    def test_huge_frontmatter_line_rejected(self):
+        path = self.skill(extra="note: " + "y" * (catalog.MAX_HEADER * 2) + "\n")
+        self.assertEqual(catalog.inspect_skill(path)["issue"], "frontmatter too large")
+
+    def test_sidecar_must_be_small_regular_file(self):
+        path = self.skill()
+        (path.parent / "agents").mkdir()
+        (path.parent / "agents/openai.yaml").symlink_to("/dev/zero")
+        record = catalog.inspect_skill(path)
+        self.assertIn("not a regular file", record["issue"])
+        self.assertEqual(record["selection"], "review-required")
+        (path.parent / "agents/openai.yaml").unlink()
+        (path.parent / "agents/openai.yaml").write_text("policy:\n" + "#" * 4096 + "\n")
+        with patch.object(catalog, "MAX_FILE", 1024):
+            self.assertIn("too large", catalog.inspect_skill(path)["issue"])
+
+    def test_nested_symlink_outside_root_is_skipped(self):
+        outside = self.skill("outside/leaked")
+        inside = self.skill("skills/group/kept")
+        (inside.parent.parent / "escape").symlink_to(outside.parent, target_is_directory=True)
+        records = catalog.discover([self.root / "skills"])
+        self.assertEqual([r["path"] for r in records], [str(inside)])
+
+    def test_top_level_symlinked_skill_is_listed(self):
+        # The skills CLI installs a skill as a link from the skills dir to a canonical copy.
+        canonical = self.skill("canonical/linked", name="linked", description='"Linked skill"')
+        (self.root / "skills").mkdir()
+        (self.root / "skills/linked").symlink_to(canonical.parent, target_is_directory=True)
+        records = catalog.discover([self.root / "skills"])
+        self.assertEqual([r["name"] for r in records], ["linked"])
+
+    def test_root_reached_through_symlink_is_deduped(self):
+        path = self.skill()
+        alias = self.root / "alias-skills"
+        alias.symlink_to(path.parent.parent, target_is_directory=True)
+        records = catalog.discover([path.parent.parent, alias, path.parent.parent])
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["path"], str(path))
+
     def test_system_skills_left_to_host(self):
         self.skill("skills/.system/internal")
         self.skill("skills/personal")

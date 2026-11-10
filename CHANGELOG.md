@@ -2,6 +2,60 @@
 
 Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not projects that install it.
 
+## [2.6.0] — 2026-11-10
+
+- New skill `prose`: removes AI-writing tells from replies, docs and PR text without
+  changing facts; structural rules work for Russian as well as English. Distilled
+  from blader/humanizer and hardikpandya/stop-slop (both MIT).
+- New skill `frontend-design` with `profiles/frontend.md` (surface modes, floor
+  checklist, refuse list, diagram and slide rules) and a `templates/DESIGN.md` in
+  the google-labs-code/design.md format. Ideas from UI/UX Pro Max, Impeccable,
+  taste-skill, diagram-design and frontend-slides; no external dependencies.
+- New security script `vet_skill.py`: static, read-only vetting of a third-party
+  skill for hooks, pipe-to-shell, native binaries, injection text, credential
+  paths, runtime installs, network calls, telemetry, broad allowed-tools and
+  symlinks. SKILL_ROUTING.md gains a "Third-party skills" policy (vet, pin,
+  project scope, no hooks/telemetry without authorization) and routing rows for
+  frontend, diagrams, slides and prose.
+- Root DEFINITION_OF_DONE.md of this repository resynced with the kit.
+
+Audit fixes:
+- Core swarm rule, stated in SWARM.md, WORKFLOW.md and the tool adapters: cut
+  every task until a haiku worker can complete each piece from its brief alone.
+- Every worker (scout, builder, checker, optional specialist) runs on
+  `model: haiku`; the head keeps the session model, and work too large for a small
+  model stays in the head instead of going to a larger worker.
+- Skills renamed to stop colliding with Claude Code built-ins and to read clearly:
+  loop → task-loop, help → workflow-help, security-review → security-audit,
+  build → project-context. Every description now says when to use the skill and,
+  for confusable pairs, what to use instead. Skills share a one-line preamble and
+  point to SWARM.md instead of restating it; commit/PR language follows the repo.
+- Policies: WORKFLOW.md no longer duplicates WORK.md (61 → 51 lines). Defined a
+  tiny clear edit and a per-round worker budget; untrusted content is data;
+  no-test-framework path; verification for non-code tasks; one status set
+  (in-progress, blocked, unverified, done); task ids `<YYYY-MM-DD>-<slug>`;
+  authorization is per conversation, memory notes are not authorization;
+  INSTALL.md maps `agents_folder/swarm-*.md` to `.claude/agents/`.
+- Pre-commit guard: scans in the command's real directory (`-C`, `cd`), blocks
+  staging and committing in one command, `-a`/pathspec commits, alias and
+  variable indirection, `core.hooksPath` and `--no-verify` forms; covers merge,
+  cherry-pick, revert, am. The guard and the git hook now fail closed.
+- secret_scan: OpenAI, GitLab, npm, fine-grained GitHub, Azure, Slack webhook,
+  encrypted/PuTTY keys, URL credentials and unquoted `.env`/YAML values; skips
+  placeholders; non-UTF-8 diffs and git errors no longer pass as clean.
+- settings.json: no auto-allowed `find` or destructive `git branch`; wider
+  force-push, `git clean` and secret-file denies; a missing guard file no longer
+  blocks every Bash call. CI actions pinned by SHA with read-only permissions;
+  pip-audit audits the project instead of the runner; audit tool errors are
+  reported apart from vulnerabilities.
+- Agents: pr-writer only on request, context-maintainer edits only files the
+  head names, role library follows the worker contract, reviewers read-only.
+  Removed stale hand-written Cursor rules 10–50 and cursor agents_folder.
+- sync_kit prunes orphaned generated files and skips editor scratch files.
+  validate_kit checks self-install parity, `.agent-workflow/` references,
+  description format/uniqueness and CHANGELOG/VERSION. skill_catalog reads are
+  bounded and nested symlinks stay inside their root; run_checks has timeouts.
+
 ## [2.5.0] — 2026-11-10
 
 - Claude worker swarm-scout runs on `model: haiku` instead of sonnet. On a large

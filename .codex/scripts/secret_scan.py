@@ -22,28 +22,73 @@ import sys
 PATTERNS = [
     ("AWS access key id", r"AKIA[0-9A-Z]{16}"),
     ("AWS secret access key", r"(?i)aws_secret_access_key\s*[:=]\s*['\"]?[A-Za-z0-9/+=]{40}"),
-    ("Private key block", r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----"),
-    ("Generic API key/token", r"(?i)(api[_-]?key|secret|token|passwd|password)\s*[:=]\s*['\"][^'\"]{12,}['\"]"),
+    ("Private key block", r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY( BLOCK)?-----"),
+    ("PuTTY private key", r"PuTTY-User-Key-File-\d+:"),
     ("Slack token", r"xox[baprs]-[0-9A-Za-z-]{10,}"),
+    ("Slack webhook", r"hooks\.slack\.com/services/[A-Za-z0-9_/]{20,}"),
     ("Google API key", r"AIza[0-9A-Za-z_\-]{35}"),
     ("GitHub token", r"gh[pousr]_[0-9A-Za-z]{36,}"),
-    ("Stripe live key", r"sk_live_[0-9a-zA-Z]{24,}"),
+    ("GitHub fine-grained token", r"github_pat_[0-9A-Za-z_]{22,}"),
+    ("GitLab token", r"glpat-[0-9A-Za-z_\-]{20,}"),
+    ("npm token", r"\bnpm_[A-Za-z0-9]{36}\b"),
+    ("Stripe live key", r"[sr]k_live_[0-9a-zA-Z]{24,}"),
     ("Anthropic API key", r"sk-ant-[A-Za-z0-9_\-]{20,}"),
+    ("OpenAI API key", r"sk-proj-[A-Za-z0-9_\-]{20,}|\bsk-[A-Za-z0-9]{48}\b"),
+    ("Azure storage key", r"AccountKey=[A-Za-z0-9+/]{40,}={0,2}"),
     ("JWT", r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
 ]
 
+# Quotes are optional so .env (KEY=value) and YAML (key: value) assignments match;
+# the lookahead stops identifiers such as `token = make_token()` from matching.
+GENERIC = re.compile(
+    r"""(?i)(?:api[_-]?key|secret|token|passwd|password)\w*['"]?\s*[:=]\s*['"]?"""
+    r"""([^\s'"`,;()]{12,})(?=['"\s,;]|$)""")
+URL_CREDENTIALS = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^/\s:@'\"]+:([^/\s@'\"]+)@[^\s/'\"]+")
+PLACEHOLDER_WORDS = ("changeme", "change-me", "change_me", "example", "placeholder",
+                     "xxxx", "your-", "your_", "dummy", "redacted", "****", "<", "${")
+PLACEHOLDER_EXACT = {"pass", "password", "secret", "token"}
+
+
+def is_placeholder(value):
+    """Return True for template references and obvious example values."""
+    low = value.lower()
+    return (low[:1] in "$<%{" or low in PLACEHOLDER_EXACT
+            or any(word in low for word in PLACEHOLDER_WORDS))
+
+
+def line_findings(line):
+    """Return the names of every rule that matches one added line."""
+    names = [name for name, pat in PATTERNS if re.search(pat, line)]
+    for match in GENERIC.finditer(line):
+        value = match.group(1)
+        # Require letters and digits: real credentials almost always mix them,
+        # while config references and prose rarely do.
+        if (not is_placeholder(value) and re.search(r"[A-Za-z]", value)
+                and re.search(r"\d", value)):
+            names.append("Generic API key/token")
+            break
+    if any(not is_placeholder(m.group(1)) for m in URL_CREDENTIALS.finditer(line)):
+        names.append("Credentials in URL")
+    return names
+
 
 def run(cmd, **kwargs):
-    return subprocess.run(cmd, text=True, capture_output=True, **kwargs)
+    """Run a command capturing text output; undecodable bytes never crash the scan."""
+    return subprocess.run(cmd, text=True, encoding="utf-8", errors="replace",
+                          capture_output=True, **kwargs)
 
 
 def git_diff(staged=False):
+    """Return the diff text for the requested scope; raise if git fails."""
     if staged:
-        return run(["git", "diff", "--cached"]).stdout
-    out = run(["git", "diff", "HEAD"])
+        out = run(["git", "diff", "--cached"])
+    else:
+        out = run(["git", "diff", "HEAD"])
+        if out.returncode != 0:
+            # repo with no commits yet — fall back to plain worktree diff
+            out = run(["git", "diff"])
     if out.returncode != 0:
-        # repo with no commits yet — fall back to plain worktree diff
-        out = run(["git", "diff"])
+        raise RuntimeError(out.stderr.strip() or f"git exited {out.returncode}")
     return out.stdout
 
 
@@ -75,9 +120,8 @@ def regex_scan(diff):
         # only inspect added lines, skip the +++ file header
         if not line.startswith("+") or line.startswith("+++"):
             continue
-        for name, pat in PATTERNS:
-            if re.search(pat, line):
-                findings.append((name, line.strip()[:120]))
+        for name in line_findings(line):
+            findings.append((name, line.strip()[:120]))
     return findings
 
 

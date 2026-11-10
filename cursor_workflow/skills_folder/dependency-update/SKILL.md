@@ -1,12 +1,11 @@
 ---
 name: dependency-update
-description: "Update requested dependencies with compatibility, lockfile and security verification."
+description: "Updates requested dependencies with compatibility, lockfile and security verification. Use when the user asks to upgrade or add packages; for a security audit without upgrades use security-audit."
 ---
 
 # dependency-update
 
-Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
-memory and concise-output policies apply throughout this procedure.
+Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output).
 
 ## Procedure
 1. Inspect manifests, lockfiles, runtime constraints and requested version scope.

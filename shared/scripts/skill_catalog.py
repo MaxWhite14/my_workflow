@@ -10,21 +10,47 @@ import argparse
 import json
 import os
 import re
+import stat
 import sys
 from pathlib import Path
 
 SKIP = {".git", ".system", "node_modules", "__pycache__", ".venv", "venv"}
+MAX_HEADER = 65536
+MAX_FILE = 2 * 1024 * 1024
+
+
+def check_regular(path):
+    """Reject devices, FIFOs and oversized files before opening them."""
+    info = os.stat(path)
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError(f"not a regular file: {path.name}")
+    if info.st_size > MAX_FILE:
+        raise ValueError(f"file too large: {path.name}")
+
+
+def read_limited(path):
+    """Read a small regular text file; growth after stat is still bounded."""
+    check_regular(path)
+    with path.open(encoding="utf-8") as stream:
+        text = stream.read(MAX_FILE + 1)
+    if len(text) > MAX_FILE:
+        raise ValueError(f"file too large: {path.name}")
+    return text
 
 
 def header(path):
     lines = []
+    check_regular(path)
     with path.open(encoding="utf-8") as stream:
-        if stream.readline().strip() != "---":
+        if stream.readline(MAX_HEADER + 1).strip() != "---":
             raise ValueError("missing frontmatter")
         size = 0
-        for line in stream:
+        while True:
+            line = stream.readline(MAX_HEADER + 1)
+            if not line:
+                break
             size += len(line)
-            if size > 65536:
+            if size > MAX_HEADER:
                 raise ValueError("frontmatter too large")
             if line.strip() == "---":
                 return lines
@@ -95,7 +121,7 @@ def inspect_skill(path):
         record["name"] = field(lines, "name")
         record["description"] = field(lines, "description")
         sidecar = path.parent / "agents/openai.yaml"
-        text = sidecar.read_text(encoding="utf-8") if sidecar.exists() else ""
+        text = read_limited(sidecar) if sidecar.exists() else ""
         record["selection"] = invocation_policy(lines, text)
     except (OSError, ValueError, UnicodeError) as exc:
         record["issue"] = str(exc)
@@ -121,8 +147,12 @@ def roots_for(project, home, codex_home=None):
 
 
 def discover(roots):
-    records, seen_files, seen_dirs = [], set(), set()
+    records, seen_files, seen_dirs, seen_roots = [], set(), set(), set()
     for root in roots:
+        root_real = root.resolve()
+        if root_real in seen_roots:
+            continue
+        seen_roots.add(root_real)
         if root.is_file() and root.name == "SKILL.md":
             paths = [root]
         elif root.is_dir():
@@ -133,7 +163,13 @@ def discover(roots):
                     dirs[:] = []
                     continue
                 seen_dirs.add(real)
-                dirs[:] = sorted(d for d in dirs if d not in SKIP)
+                # A top-level link is an installed skill entry (skills CLI installs
+                # by symlink); deeper links are followed only inside this root.
+                top = real == root_real
+                dirs[:] = sorted(
+                    d for d in dirs if d not in SKIP
+                    and (top or not os.path.islink(os.path.join(directory, d))
+                         or (real / d).resolve().is_relative_to(root_real)))
                 if "SKILL.md" in names:
                     paths.append(Path(directory) / "SKILL.md")
                     # Resources inside a skill are not separate installed skills.

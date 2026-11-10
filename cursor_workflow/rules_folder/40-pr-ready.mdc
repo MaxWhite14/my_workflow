@@ -1,7 +1,0 @@
----
-description: "Use Definition of Done and the pr skill"
-alwaysApply: false
----
-
-Read `.agent-workflow/WORKFLOW.md` if not already loaded.
-Use Definition of Done and the pr skill. Failed required CI blocks readiness; drafts must disclose gaps.

@@ -6,6 +6,9 @@ checks for a code or config change; the core rules there still apply.
 - Before changing behavior identify observable acceptance criteria and map each to
   an existing/new test or another concrete check. Cover the main path and relevant
   errors, boundaries, compatibility and permissions. Record intentional gaps.
+- Use the project's existing test framework. If there is none, give direct-run or
+  script evidence and report the missing framework as a gap; add a framework only
+  with the user's approval.
 - Bug fixes need a regression test that detects the original failure; demonstrate
   failing-before/passing-after when feasible. Do not use destructive resets.
 - Test observable behavior with meaningful assertions. Do not weaken tests, suppress
@@ -27,6 +30,9 @@ checks for a code or config change; the core rules there still apply.
   follow existing thresholds, but never equate 100% coverage with correctness.
 - Documentation-only changes need relevant content/link checks, not application
   tests or builds unless executable examples or generation are affected.
+- Non-code tasks (research, writing, analysis, artifacts): claims cite their
+  sources, unverified claims are marked as such, and links, numbers and commands
+  are checked where that is cheap.
 - Read real manifests and CI to choose commands. Run affected tests first, then
   relevant lint/type checks. Broaden for changed shared interfaces, dependencies,
   migrations, cross-module behavior, or uncovered integration risk.
@@ -56,9 +62,12 @@ checks for a code or config change; the core rules there still apply.
   meaningful security changes (auth, trust boundaries, input, SQL, shell, paths,
   secrets, deserialization, crypto, network). Run secret checks for code/config
   changes; dependency audits when manifests/locks change or an audit is due.
-  Run installed scripts from the active tool's scripts directory.
+  The check runner and skill catalog live in `.agent-workflow/scripts/`; security
+  scripts live in the active tool's scripts directory (`.claude/scripts/`,
+  `.codex/scripts/` or `.cursor/scripts/`). Run them with `python3 -B`.
 - Unresolved critical/high security issues, failing required checks, and unverified
-  mandatory criteria block Done/Ready. Documented failure is still a failure.
+  mandatory criteria block done (statuses per `DEFINITION_OF_DONE.md`).
+  Documented failure is still a failure.
   Review may proceed to help diagnose incomplete work.
 - CI required checks are independent enforcement for the candidate revision. Do
   not skip them because local evidence exists. Configure actual project checks;

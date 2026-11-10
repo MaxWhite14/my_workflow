@@ -1,7 +1,0 @@
----
-description: "Load only relevant roles when useful; no mandatory role chain or routing report."
-alwaysApply: false
----
-
-Read `.agent-workflow/WORKFLOW.md` if not already loaded.
-Load only relevant roles when useful; no mandatory role chain or routing report.

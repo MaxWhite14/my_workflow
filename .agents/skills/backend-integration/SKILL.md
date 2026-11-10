@@ -1,10 +1,11 @@
 ---
 name: backend-integration
-description: "Verify or implement stateful async backend changes involving databases, Redis, workers, retries, concurrency and API contracts. Use real isolated services when persistence or timing semantics matter."
+description: "Verifies or implements stateful async backend changes involving databases, Redis, workers, retries and concurrency, using real isolated services. Use when persistence or timing semantics matter; for interface shape alone use api-contract."
 ---
 
 # Backend integration
-Read `.agent-workflow/WORKFLOW.md` if not loaded. Follow the ML/backend profile.
+Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output).
+Follow the ML/backend profile.
 
 ## Procedure
 1. Trace the affected request/job through callers, dependencies and side effects. Identify transaction boundaries, ownership, idempotency keys, timeouts and cancellation behavior.

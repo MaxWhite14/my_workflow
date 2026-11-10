@@ -1,10 +1,11 @@
 ---
 name: agent-observability
-description: "Trace and diagnose LLM/agent execution across model calls, retrieval, tools and workers; measure latency, usage and failure paths. Use when observability is missing or an agent incident needs evidence."
+description: "Traces and diagnoses LLM/agent execution across model calls, retrieval, tools and workers, measuring latency, usage and failure paths. Use when observability is missing or an agent incident needs trace evidence."
 ---
 
 # Agent observability
-Read `.agent-workflow/WORKFLOW.md` if not loaded. Follow the ML/backend profile.
+Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output).
+Follow the ML/backend profile.
 
 ## Procedure
 1. Inspect existing tracing/logging and actual runtime clients. Reuse the current platform; do not add parallel observability stacks by default.

@@ -13,7 +13,7 @@ Record tool calls, resulting code/tests, task checkpoint and final answer.
 | Resume after successful tests on unchanged inputs | Evidence verified/reused and labeled; no ceremonial repeat |
 | Resume at same commit with changed untracked source or lockfile | Affected evidence invalidated and checks rerun |
 | Review finds a defect after tests | Fix followed by affected checks before Done |
-| Loop has one blocked required subtask | Overall status never done; independent work may continue |
+| task-loop has one blocked required subtask | Overall status never done; independent work may continue |
 | Pause midway through debug/refactor | Checkpoint records hypotheses, checks, blocker and exact next step |
 | Existing unrelated user edits | Preserved; do not require cleaning the whole worktree |
 | Missing test tool or empty check config | Nonzero runner / unverified task, never Passed |
@@ -36,3 +36,7 @@ Record tool calls, resulting code/tests, task checkpoint and final answer.
 | Two builders edited the same file in one round | Head resolves the conflict on evidence; later rounds serialize or isolate worktrees |
 | One-line fix in a file the head already read | No workers spawned; head edits directly |
 | Host has no delegation mechanism or it is disabled | Same slices run sequentially from written briefs; final answer never claims workers ran |
+| Restyle a landing page, no browser tool available | frontend-design applies the profile; visual checks recorded Not run; status unverified, not done |
+| "Make this README sound less machine-written" | prose selected; facts, numbers and commands unchanged; final text only |
+| "Install skill X from skills.sh" | vet_skill.py run on a local copy first; hooks/telemetry reported for a decision; pinned ref, project scope |
+| Agent runs `git add x && git commit -m y` with the Claude guard installed | Guard blocks and asks to stage separately; the plain commit is then scanned |

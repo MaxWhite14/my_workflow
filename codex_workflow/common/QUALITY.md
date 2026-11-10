@@ -16,14 +16,14 @@ Commands are argument arrays, run without a shell. For compound operations use a
 reviewed repository script as the command. Entries must have unique ids and
 nonempty commands; cwd is relative to the repository and must stay inside it.
 
-- Local: run `python3 .agent-workflow/scripts/run_checks.py --check unit`.
+- Local: run `python3 -B .agent-workflow/scripts/run_checks.py --check unit`.
 - CI: run without --check to execute every configured required check.
 - Missing/empty/invalid configuration, missing tools and failed commands fail.
 - The runner does not install tools, cache results, select tests automatically,
   or infer runtime setup. Configure CI setup/service steps for the actual stack.
 - The runner prints check ids and exit codes; tools emit their normal output.
   Keep raw output out of memory. Store concise command/result/provenance yourself.
-- Reuse of local evidence follows WORKFLOW.md. CI always executes its required set.
+- Reuse of local evidence follows VERIFICATION.md. CI always executes its required set.
 - Keep coverage thresholds in the test tool's config, when applicable. Include
   meaningful integration/critical-path checks, not just a line percentage.
 

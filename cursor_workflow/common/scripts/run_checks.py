@@ -2,9 +2,12 @@
 """Execute configured project checks; missing configuration fails closed."""
 import argparse
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
+
+DEFAULT_TIMEOUT = 1800
 
 
 def read_checks(root):
@@ -30,6 +33,10 @@ def read_checks(root):
         directory = (root / cwd).resolve()
         if not directory.is_relative_to(root) or not directory.is_dir():
             raise ValueError(f"{ident}: cwd must be an existing directory inside root")
+        timeout = check.get("timeout", DEFAULT_TIMEOUT)
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) \
+                or not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError(f"{ident}: timeout must be a positive number of seconds")
         seen.add(ident)
     return checks
 
@@ -53,13 +60,16 @@ def main(argv=None):
         if args.check and check["id"] not in args.check:
             continue
         print(f"Running {check['id']}", flush=True)
+        timeout = check.get("timeout", DEFAULT_TIMEOUT)
         try:
-            result = subprocess.run(check["command"], cwd=root / check.get("cwd", "."))
-            code = result.returncode
+            result = subprocess.run(check["command"], cwd=root / check.get("cwd", "."), timeout=timeout)
+            code, detail = result.returncode, f"exit {result.returncode}"
+        except subprocess.TimeoutExpired:
+            code, detail = 124, f"timeout after {timeout}s"
         except OSError as exc:
             print(f"{check['id']}: {exc}", file=sys.stderr)
-            code = 127
-        print(f"{check['id']}: {'Passed' if code == 0 else 'Failed'} (exit {code})", flush=True)
+            code, detail = 127, "exit 127"
+        print(f"{check['id']}: {'Passed' if code == 0 else 'Failed'} ({detail})", flush=True)
         failed = failed or code != 0
     return 1 if failed else 0
 

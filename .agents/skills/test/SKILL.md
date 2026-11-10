@@ -1,12 +1,11 @@
 ---
 name: test
-description: "Run relevant checks for a requested area or current task diff, with honest evidence and no unsolicited fixes."
+description: "Runs relevant checks for a requested area or task diff and reports honest evidence without unsolicited fixes. Use when the user asks to run or assess tests; to fix failures use debug."
 ---
 
 # test
 
-Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
-memory and concise-output policies apply throughout this procedure.
+Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output).
 
 ## Procedure
 1. Inspect the requested scope/current task diff, real manifests and existing evidence.

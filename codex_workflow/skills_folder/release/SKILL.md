@@ -1,12 +1,11 @@
 ---
 name: release
-description: "Prepare an authorized release with version, compatibility notes and verified readiness."
+description: "Prepares an authorized release with version, changelog and verified readiness. Use when the user asks to cut or prepare a release; for PR text use pr, for pipelines use ci-cd."
 ---
 
 # release
 
-Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
-memory and concise-output policies apply throughout this procedure.
+Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output).
 
 ## Procedure
 1. Inspect the project's release procedure, changes since the prior release and required CI evidence.

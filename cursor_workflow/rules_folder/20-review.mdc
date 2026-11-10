@@ -1,7 +1,0 @@
----
-description: "For diff reviews use the pr-review skill"
-alwaysApply: false
----
-
-Read `.agent-workflow/WORKFLOW.md` if not already loaded.
-For diff reviews use the pr-review skill. Report actionable findings and verification limits briefly.

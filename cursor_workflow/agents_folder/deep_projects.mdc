@@ -1,9 +1,0 @@
----
-description: "Deep Projects role: large, risky, cross-cutting, multi-phase changes"
-alwaysApply: false
----
-
-# Large tasks
-Read `.agent-workflow/WORKFLOW.md` and use the loop skill when relevant.
-Identify dependencies, risk and independently verifiable slices for the whole
-requested goal. Do not stop after the first slice or mark blocked work done.

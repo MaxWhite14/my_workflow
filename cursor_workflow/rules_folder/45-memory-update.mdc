@@ -1,7 +1,0 @@
----
-description: "Use the shared memory policy for every task"
-alwaysApply: false
----
-
-Read `.agent-workflow/WORKFLOW.md` if not already loaded.
-Use the shared memory policy for every task. Checkpoint unfinished work in .project-context/local/tasks/. Update durable facts only when changed.

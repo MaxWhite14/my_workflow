@@ -1,18 +1,13 @@
 ---
 name: swarm
-description: "Run a task explicitly as head plus worker swarm with a visible decomposition, per-worker verdicts and head-side integration."
+description: "Runs a task as head plus workers with the decomposition and per-worker verdicts shown to the user. Use when the user asks to see the decomposition, and only then; otherwise use develop or task-loop."
 ---
 
 # swarm
 
-Read `.agent-workflow/WORKFLOW.md` and `.agent-workflow/SWARM.md` if not already
-loaded. Swarm orchestration is the default mode anyway; this skill makes the
-decomposition visible and is the entry point when the user asks for it.
+Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output) and `.agent-workflow/SWARM.md`.
 
 ## Procedure
-1. Define the goal and acceptance criteria. Decompose into slices that each fit one brief, a bounded file set and a done-when check; list the dependency order. Show the slice list briefly to the user; do not wait for approval unless a material decision is open.
-2. Send scouts for unknown territory first and record their facts in the task file so later briefs do not rediscover them.
-3. Brief builders and checkers per SWARM.md; independent briefs go out together, dependent ones after their inputs exist. Parallel builders never share a file.
-4. Evaluate each result: scope, diff versus report, evidence, stop conditions. Record the verdict in the task file. Redo with the named defect; after two failed rounds re-split or do the slice in the head.
-5. Integrate accepted results in dependency order, run affected checks on the integrated state, and have a checker review the integrated diff for non-trivial changes. Fix and rerun.
-6. Evaluate Definition of Done and report result, evidence and gaps concisely. Delegation logs stay in the task file. Without a host delegation mechanism, execute the same slices sequentially and say so.
+1. Follow `.agent-workflow/SWARM.md` for decomposition, briefs, evaluation and integration; do not wait for approval unless a material decision is open.
+2. Show the user the slice list with dependency order, a one-line summary of each worker brief, and each worker's verdict (accept, accept with head fixes, redo or reject; re-split or done in the head when noted).
+3. Report the result, evidence and gaps concisely. Without a host delegation mechanism, run the same slices sequentially and say so.

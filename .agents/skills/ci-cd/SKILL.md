@@ -1,12 +1,11 @@
 ---
 name: ci-cd
-description: "Inspect or change requested CI/CD workflows and their required verification or release gates."
+description: "Inspects or changes CI/CD workflows and their verification or release gates. Use when the user asks about pipelines, required checks or CI setup; for publishing a version use release."
 ---
 
 # ci-cd
 
-Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
-memory and concise-output policies apply throughout this procedure.
+Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output).
 
 ## Procedure
 1. Read existing workflows, scripts, runtime setup, dependency locks and services.

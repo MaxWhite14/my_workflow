@@ -56,5 +56,77 @@ class PortableKits(unittest.TestCase):
             self.assertEqual(syncer.sync(root, check=True), [])
 
 
+class SyncGeneration(unittest.TestCase):
+    """Generation, exclusion and orphan pruning on a minimal temporary source tree."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        shutil.copytree(KIT_ROOT / "shared", self.root / "shared",
+                        ignore=shutil.ignore_patterns("__pycache__", ".DS_Store"))
+        shutil.copytree(KIT_ROOT / "claude_code_workflow/scripts_folder",
+                        self.root / "claude_code_workflow/scripts_folder",
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        self.skill = sorted(p.name for p in (self.root / "shared/skills_folder").iterdir() if p.is_dir())[0]
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_check_mode_creates_nothing(self):
+        before = sorted(self.root.rglob("*"))
+        self.assertIn("INSTALL.md", syncer.sync(self.root, check=True))
+        self.assertEqual(sorted(self.root.rglob("*")), before)
+
+    def test_generates_root_install_and_codex_openai_yaml(self):
+        syncer.sync(self.root, check=False)
+        self.assertEqual((self.root / "INSTALL.md").read_bytes(),
+                         (self.root / "shared/INSTALL.md").read_bytes())
+        yaml = self.root / "codex_workflow/skills_folder" / self.skill / "agents/openai.yaml"
+        self.assertIn("allow_implicit_invocation: true", yaml.read_text())
+        self.assertFalse((self.root / "claude_code_workflow/skills_folder" / self.skill / "agents").exists())
+
+    def test_skips_editor_and_scratch_files(self):
+        scratch = ("x.md.swp", "x.md~", ".#x.md", "x.md.orig", "x.md.rej", ".DS_Store", "x.pyc")
+        for name in scratch:
+            (self.root / "shared" / name).write_text("junk\n")
+        cache = self.root / "claude_code_workflow/scripts_folder/__pycache__"
+        cache.mkdir(exist_ok=True)
+        (cache / "m.pyc").write_bytes(b"\0")
+        syncer.sync(self.root, check=False)
+        for name in scratch:
+            self.assertFalse((self.root / "codex_workflow/common" / name).exists(), name)
+        self.assertFalse((self.root / "codex_workflow/scripts_folder/__pycache__").exists())
+        # scratch files inside generated trees are neither reported nor deleted
+        (self.root / "cursor_workflow/common/y.md.swp").write_text("junk\n")
+        self.assertEqual(syncer.sync(self.root, check=True), [])
+        self.assertTrue((self.root / "cursor_workflow/common/y.md.swp").exists())
+
+    def test_orphans_reported_in_check_and_pruned_in_write(self):
+        syncer.sync(self.root, check=False)
+        shutil.rmtree(self.root / "shared/skills_folder" / self.skill)
+        stale_script = self.root / "codex_workflow/scripts_folder/old_tool.py"
+        stale_script.write_text("pass\n")
+        keep = [self.root / "claude_code_workflow/scripts_folder/local_tool.py",
+                self.root / "claude_code_workflow/agents_folder/role.md",
+                self.root / "claude_code_workflow/settings_folder/settings.json",
+                self.root / "cursor_workflow/rules_folder/10-old.mdc"]
+        for path in keep:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("keep\n")
+        report = syncer.sync(self.root, check=True)
+        for tool in ("claude_code_workflow", "cursor_workflow", "codex_workflow"):
+            self.assertIn(f"{tool}/skills_folder/{self.skill}/SKILL.md (orphan)", report)
+        self.assertIn(f"codex_workflow/skills_folder/{self.skill}/agents/openai.yaml (orphan)", report)
+        self.assertIn("codex_workflow/scripts_folder/old_tool.py (orphan)", report)
+        self.assertTrue(stale_script.exists())
+        syncer.sync(self.root, check=False)
+        self.assertEqual(syncer.sync(self.root, check=True), [])
+        for tool in ("claude_code_workflow", "cursor_workflow", "codex_workflow"):
+            self.assertFalse((self.root / tool / "skills_folder" / self.skill).exists())
+        self.assertFalse(stale_script.exists())
+        for path in keep:
+            self.assertTrue(path.exists(), path)
+
+
 if __name__ == "__main__":
     unittest.main()

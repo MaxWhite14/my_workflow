@@ -1,7 +1,0 @@
----
-description: "Use shared verification rules and the test skill"
-alwaysApply: false
----
-
-Read `.agent-workflow/WORKFLOW.md` if not already loaded.
-Use shared verification rules and the test skill. Reuse valid evidence; missing required checks block Done.

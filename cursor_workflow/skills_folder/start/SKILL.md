@@ -1,12 +1,11 @@
 ---
 name: start
-description: "Turn a new project idea into a concise project brief, initial decisions and actionable roadmap."
+description: "Turns a new project idea into a concise brief, initial decisions and roadmap. Use when starting a project from an idea; for an existing repository use project-context, to implement use develop."
 ---
 
 # start
 
-Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
-memory and concise-output policies apply throughout this procedure.
+Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output).
 
 ## Procedure
 1. Establish users, problem, success criteria, constraints and non-goals; ask only material unanswered questions.

@@ -1,35 +1,56 @@
 #!/usr/bin/env python3
 """Generate portable kit copies from shared sources; --check never writes."""
 import argparse
+import fnmatch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SETS = {"claude": "claude_code_workflow", "cursor": "cursor_workflow", "codex": "codex_workflow"}
+SCRATCH = ("*.swp", "*~", ".#*", "*.orig", "*.rej", ".DS_Store", "*.pyc")
+
+
+def is_scratch(path):
+    """Return True for editor/scratch artefacts that are never copied or reported."""
+    return "__pycache__" in path.parts or any(fnmatch.fnmatch(path.name, p) for p in SCRATCH)
+
+
+def sources(folder):
+    """Yield real source files under folder, skipping scratch artefacts."""
+    return sorted(p for p in folder.rglob("*") if p.is_file() and not is_scratch(p))
+
+
+def generated_dirs(root=ROOT):
+    """Return subtrees fully owned by the generator (claude scripts_folder is a source)."""
+    dirs = []
+    for tool, folder in SETS.items():
+        dirs += [root / folder / "common", root / folder / "skills_folder"]
+        if tool != "claude":
+            dirs.append(root / folder / "scripts_folder")
+    return dirs
 
 
 def expected_files(root=ROOT):
+    """Map every generated path to its expected bytes."""
     files = {}
     shared = root / "shared"
     files[root / "INSTALL.md"] = (shared / "INSTALL.md").read_bytes()
     for tool, folder in SETS.items():
         base = root / folder
-        for source in shared.rglob("*"):
-            if source.is_file() and "__pycache__" not in source.parts and source.name != ".DS_Store":
-                relative = source.relative_to(shared)
-                if relative.parts[0] == "skills_folder":
-                    target = base / relative
-                elif str(relative) == "DEFINITION_OF_DONE.md":
-                    target = base / relative
-                else:
-                    target = base / "common" / relative
-                files[target] = source.read_bytes()
-                if tool == "codex" and source.name == "SKILL.md" and relative.parts[0] == "skills_folder":
-                    files[target.parent / "agents/openai.yaml"] = b"policy:\n  allow_implicit_invocation: true\n"
+        for source in sources(shared):
+            relative = source.relative_to(shared)
+            if relative.parts[0] == "skills_folder":
+                target = base / relative
+            elif str(relative) == "DEFINITION_OF_DONE.md":
+                target = base / relative
+            else:
+                target = base / "common" / relative
+            files[target] = source.read_bytes()
+            if tool == "codex" and source.name == "SKILL.md" and relative.parts[0] == "skills_folder":
+                files[target.parent / "agents/openai.yaml"] = b"policy:\n  allow_implicit_invocation: true\n"
         # Existing security tools remain canonical in Claude's source directory.
         if tool != "claude":
-            for source in (root / SETS["claude"] / "scripts_folder").rglob("*"):
-                if source.is_file() and "__pycache__" not in source.parts and source.name != ".DS_Store":
-                    files[base / "scripts_folder" / source.relative_to(root / SETS["claude"] / "scripts_folder")] = source.read_bytes()
+            for source in sources(root / SETS["claude"] / "scripts_folder"):
+                files[base / "scripts_folder" / source.relative_to(root / SETS["claude"] / "scripts_folder")] = source.read_bytes()
         adapter = (
             "# Project workflow\n\n"
             "Read `.agent-workflow/WORKFLOW.md` before task work. It defines shared\n"
@@ -37,9 +58,10 @@ def expected_files(root=ROOT):
             "Apply it to ordinary requests as well as explicit skills.\n"
             "Select relevant enabled skills yourself using `.agent-workflow/SKILL_ROUTING.md`;\n"
             "include compatible personal/project skills, without asking the user to route.\n"
-            "Work as the head of a swarm per `.agent-workflow/SWARM.md`: split work above a\n"
-            "tiny edit into small briefed worker tasks, evaluate each result, integrate what\n"
-            "passes; keep scope, integration, final verification and the reply in the head.\n"
+            "Work as the head of a swarm per `.agent-workflow/SWARM.md`. The core rule: split\n"
+            "work above a tiny edit into briefed tasks small enough for a haiku worker to\n"
+            "complete, evaluate each result, integrate what passes; keep scope, integration,\n"
+            "final verification and the reply in the head.\n"
             "Use `DEFINITION_OF_DONE.md` for completion; do not print its checklist.\n"
         )
         if tool == "claude":
@@ -117,13 +139,25 @@ limited and they do not enforce application tests or prove semantic correctness.
 
 
 def sync(root=ROOT, check=True):
+    """Return drifted/orphaned paths; unless check, rewrite drift and prune orphans."""
+    expected = expected_files(root)
     different = []
-    for path, content in expected_files(root).items():
+    for path, content in expected.items():
         if not path.exists() or path.read_bytes() != content:
             different.append(str(path.relative_to(root)))
             if not check:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(content)
+    for folder in generated_dirs(root):
+        for path in (sources(folder) if folder.is_dir() else []):
+            if path not in expected:
+                different.append(f"{path.relative_to(root)} (orphan)")
+                if not check:
+                    path.unlink()
+        if not check and folder.is_dir():
+            for empty in sorted((d for d in folder.rglob("*") if d.is_dir()), reverse=True):
+                if not any(empty.iterdir()):
+                    empty.rmdir()
     return different
 
 

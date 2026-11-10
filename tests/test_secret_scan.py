@@ -21,6 +21,20 @@ STRIPE_KEY = "sk_live_" + "a1B2" * 6
 ANTHROPIC_KEY = "sk-ant-" + "x" * 24
 GENERIC = 'api_key = "' + "supersecretvalue123" + '"'
 PRIVATE_KEY = "-----BEGIN RSA PRIVATE" + " KEY-----"
+ALNUM = "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8s9T0u1V2w3X4y5Z6"
+OPENAI_PROJ = "sk-" + "proj-" + ALNUM[:40]
+OPENAI_LEGACY = "sk-" + ALNUM[:48]
+GITLAB = "glpat" + "-" + ALNUM[:20]
+NPM = "npm" + "_" + ALNUM[:36]
+GITHUB_FINE = "github" + "_pat_" + ALNUM[:40]
+ENCRYPTED_KEY = "-----BEGIN ENCRYPTED PRIVATE" + " KEY-----"
+PUTTY = "PuTTY-User-" + "Key-File-3: ssh-ed25519"
+AZURE = "DefaultEndpointsProtocol=https;Account" + "Key=" + ALNUM[:44] + "=="
+SLACK_HOOK = "https://hooks.slack" + ".com/services/T0000/B0000/" + ALNUM[:24]
+STRIPE_RESTRICTED = "rk" + "_live_" + ALNUM[:24]
+URL_CREDS = "postgres://admin:" + "Sup3rS3cret" + "@db.internal:5432/app"
+ENV_ASSIGN = "DB_PASS" + "WORD=" + "Sup3rS3cret" + "Value"
+YAML_ASSIGN = "api" + "_key: " + "abcd1234" + "efgh5678"
 
 
 def as_added_diff(*lines):
@@ -45,6 +59,50 @@ class TestRegexScan(unittest.TestCase):
                     any(f[0] == name for f in findings),
                     f"{name} not detected in: {payload!r}",
                 )
+
+    def names(self, line):
+        return {f[0] for f in ss.regex_scan(as_added_diff(line))}
+
+    def test_detects_previously_missed_shapes(self):
+        cases = {
+            "OpenAI API key": [OPENAI_PROJ, OPENAI_LEGACY],
+            "GitLab token": [GITLAB],
+            "npm token": [NPM],
+            "GitHub fine-grained token": [GITHUB_FINE],
+            "Private key block": [ENCRYPTED_KEY],
+            "PuTTY private key": [PUTTY],
+            "Azure storage key": [AZURE],
+            "Slack webhook": [SLACK_HOOK],
+            "Stripe live key": [STRIPE_RESTRICTED],
+            "Credentials in URL": [URL_CREDS],
+            "Generic API key/token": [ENV_ASSIGN, YAML_ASSIGN],
+        }
+        for name, payloads in cases.items():
+            for payload in payloads:
+                with self.subTest(pattern=name, payload=payload):
+                    self.assertIn(name, self.names(payload))
+
+    def test_placeholders_are_not_generic_secrets(self):
+        for line in (
+            "token = \"${{ secrets.GITHUB_" + "TOKEN }}\"",
+            "api_key: ${{ secrets.API_" + "KEY }}",
+            "PASS" + "WORD=${DB_PASSWORD_2024}",
+            "PASS" + "WORD=$DB_PASSWORD_2024",
+            "api_key = \"<your-api-key-123>\"",
+            "secret = \"changeme12345\"",
+            "token = \"xxxx1234xxxx5678\"",
+            "api_key = \"your-api-key-1234\"",
+            "postgres://user:" + "${DB_PASS}" + "@localhost/app",
+            "postgres://user:" + "<password>" + "@localhost/app",
+            "token = make_token_v2(user)",
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(self.names(line), set())
+
+    def test_generic_length_boundary(self):
+        self.assertEqual(self.names("api" + "_key=" + "abcd1234efg"), set())
+        self.assertIn("Generic API key/token",
+                      self.names("api" + "_key=" + "abcd1234efgh"))
 
     def test_clean_diff_has_no_findings(self):
         diff = as_added_diff("def add(a, b):", "    return a + b")
@@ -114,6 +172,42 @@ class TestMainInGitRepo(unittest.TestCase):
         code_staged, _ = self.run_main("--staged")
         self.assertEqual(code_default, 1)
         self.assertEqual(code_staged, 0)
+
+
+class TestGitFailures(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.prev_cwd = os.getcwd()
+        os.chdir(self.tmp.name)
+
+    def tearDown(self):
+        os.chdir(self.prev_cwd)
+        self.tmp.cleanup()
+
+    def run_main(self, *args):
+        env = {"GIT_CEILING_DIRECTORIES": os.path.dirname(self.tmp.name)}
+        with mock.patch.dict(os.environ, env), \
+                mock.patch("shutil.which", return_value=None), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            return ss.main(list(args)), out.getvalue()
+
+    def test_outside_repo_cannot_run(self):
+        for args in ((), ("--staged",)):
+            with self.subTest(args=args):
+                code, out = self.run_main(*args)
+                self.assertEqual(code, 2)
+                self.assertNotIn("RESULT: clean", out)
+
+    def test_non_utf8_staged_file_is_scanned(self):
+        for cmd in (["git", "init", "-q"], ["git", "config", "user.email", "t@t.t"],
+                    ["git", "config", "user.name", "t"]):
+            subprocess.run(cmd, check=True, capture_output=True)
+        with open("latin1.txt", "wb") as f:
+            f.write(b"caf\xe9 \xff\nkey = '" + AWS_KEY.encode() + b"'\n")
+        subprocess.run(["git", "add", "latin1.txt"], check=True, capture_output=True)
+        code, out = self.run_main("--staged")
+        self.assertEqual(code, 1)
+        self.assertIn("AWS access key id", out)
 
 
 class TestGitleaksIntegrationContract(unittest.TestCase):

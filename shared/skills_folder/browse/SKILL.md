@@ -1,12 +1,11 @@
 ---
 name: browse
-description: "Research current approaches for a requested development decision using authoritative sources."
+description: "Researches current approaches for a development decision from authoritative sources and recommends one. Use when the user asks to research or compare options before deciding; it does not implement."
 ---
 
 # browse
 
-Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
-memory and concise-output policies apply throughout this procedure.
+Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output).
 
 ## Procedure
 1. Frame the decision, project constraints and comparison criteria.

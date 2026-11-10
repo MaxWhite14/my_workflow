@@ -1,12 +1,11 @@
 ---
 name: pr-review
-description: "Review a task or branch diff for defects, regressions and test adequacy without editing code."
+description: "Reviews a branch, PR or task diff for defects, regressions and test adequacy without editing code. Use when the target is a set of changes; for specific named files reviewed as-is use review-code."
 ---
 
 # pr-review
 
-Read `.agent-workflow/WORKFLOW.md` if not already loaded. Its verification,
-memory and concise-output policies apply throughout this procedure.
+Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output).
 
 ## Procedure
 1. Establish the intended comparison/base. Include committed task changes, staged/unstaged edits and new files as appropriate; distinguish pre-existing user work.

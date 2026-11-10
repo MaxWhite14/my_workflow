@@ -1,10 +1,11 @@
 ---
 name: agent-evaluation
-description: "Evaluate or improve LLM prompts, classification, extraction, retrieval and tool selection against versioned cases. Use for model-quality changes; not ordinary deterministic code tests."
+description: "Evaluates or improves LLM prompts, classification, extraction, retrieval and tool selection against versioned cases. Use when model output quality changes; not for deterministic code tests (use test)."
 ---
 
 # Agent evaluation
-Read `.agent-workflow/WORKFLOW.md` if not loaded. Follow the ML/backend profile.
+Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output).
+Follow the ML/backend profile.
 
 ## Procedure
 1. Identify the changed behavior and existing evaluation tooling/datasets. Derive criteria from the request, contracts and accepted examples; ask only about unresolved material quality criteria.

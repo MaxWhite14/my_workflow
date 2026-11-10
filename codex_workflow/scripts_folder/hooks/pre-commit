@@ -1,7 +1,8 @@
 #!/bin/sh
 # Workflow-kit pre-commit hook: block commits that introduce secrets.
 # Installed via scripts_folder/install_hooks.sh (sets core.hooksPath=.githooks).
-# Override a false positive with:  git commit --no-verify
+# Fails closed: if the scan cannot run, the commit is blocked.
+# A human can override a false positive with:  git commit --no-verify
 
 ROOT="$(git rev-parse --show-toplevel)"
 
@@ -11,8 +12,9 @@ for p in .claude/scripts/secret_scan.py .cursor/scripts/secret_scan.py .codex/sc
 done
 
 if [ -z "$SCRIPT" ]; then
-  echo "pre-commit: secret_scan.py not found — skipping secret scan."
-  exit 0
+  echo "✖ Commit blocked: secret_scan.py not found, so the secret scan cannot run."
+  echo "  Reinstall the kit, or (human only) override with: git commit --no-verify"
+  exit 1
 fi
 
 # Find a Python interpreter (python3 on unix, python/py on Windows Git Bash).
@@ -22,8 +24,9 @@ for cand in python3 python py; do
 done
 
 if [ -z "$PY" ]; then
-  echo "pre-commit: no python interpreter found — skipping secret scan."
-  exit 0
+  echo "✖ Commit blocked: no python interpreter found, so the secret scan cannot run."
+  echo "  Install Python 3, or (human only) override with: git commit --no-verify"
+  exit 1
 fi
 
 "$PY" "$SCRIPT" --staged
@@ -32,7 +35,14 @@ status=$?
 if [ "$status" -eq 1 ]; then
   echo ""
   echo "✖ Commit blocked: potential secrets in staged changes (see above)."
-  echo "  Fix them, or override with: git commit --no-verify"
+  echo "  Fix them, or (human only) override with: git commit --no-verify"
+  exit 1
+fi
+
+if [ "$status" -ne 0 ]; then
+  echo ""
+  echo "✖ Commit blocked: secret scan could not run (exit $status, see above)."
+  echo "  Fix the error, or (human only) override with: git commit --no-verify"
   exit 1
 fi
 

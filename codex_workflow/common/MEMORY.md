@@ -5,6 +5,8 @@ durable facts, archiving tasks or preparing a handoff.
 
 - At task start read `.project-context/working-context.md`, the relevant
   `.project-context/local/tasks/<task-id>.md`, and only needed reference files.
+  Task ids are `<YYYY-MM-DD>-<slug>`; start a new task file from
+  `.agent-workflow/templates/task.md`. One-turn and read-only questions need none.
   Verify memory against current code/config; record discrepancies that matter.
 - Store durable shared facts in version-controlled `.project-context/`:
   working-context.md (short index/current architecture), commands.md,
@@ -16,12 +18,13 @@ durable facts, archiving tasks or preparing a handoff.
   exact next step. Keep it concise.
 - Checkpoint after meaningful implementation/check/review milestones, before a
   planned pause or handoff, and when blocked. This applies to debug, refactor,
-  migrations and ordinary requests, not only develop/loop. Abrupt termination
+  migrations and ordinary requests, not only develop/task-loop. Abrupt termination
   may lose work since the last checkpoint; never promise automatic total recall.
 - On resume reconcile branch, working tree and evidence before continuing. Do
   not repeat completed work or answered questions solely because chat was reset.
 - Update durable facts only when they change; deduplicate existing notes. Record
-  implemented, verified and shipped as distinct states. PR preparation is not
+  task status with the set in `DEFINITION_OF_DONE.md`; keep implemented, verified
+  and shipped as distinct facts. PR preparation is not
   shipment. Do not duplicate a changelog entry in develop and pr.
 - Archive completed local tasks when needed; keep the working index short.
   Never store secrets, raw logs, full diffs or conversation transcripts.

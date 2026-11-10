@@ -2,9 +2,17 @@
 
 The agent working on a project is the head of a swarm. It does not carry the whole
 task in one context: it splits the work into small briefed worker tasks, hands them
-out, evaluates every result and integrates what passes. This is the default working
+out, evaluates every result and integrates what passes.
+
+The core rule of the swarm: cut every task until a haiku worker can complete each
+piece from its brief alone. Decomposition is the head's main job; a piece that is
+still too big is split again, not handed to a stronger model. This is the default working
 mode for every task above a tiny clear edit, with or without an explicit skill.
 It is a division of labor, not a fixed chain of roles or a reporting ceremony.
+
+A tiny clear edit is roughly 10 changed lines or fewer, in files the head has
+already read, within one module, with no exploration needed. The head does it
+directly; anything larger goes through the swarm.
 
 ## Roles
 - Head: the main session. It owns the request, acceptance criteria, decomposition,
@@ -30,7 +38,7 @@ workers, integration, verification of the integrated state, memory, the final an
 Hand out: exploration beyond a few known files, each independent implementation
 slice, running checks, independent review of the integrated diff, parallel research.
 
-Do not delegate: a 1–3 line edit in a file the head has already read; work whose
+Do not delegate: a tiny clear edit; work whose
 brief would be longer than doing it; anything requiring a user decision; secrets or
 credentials handling the user did not authorize for other agents.
 
@@ -38,9 +46,16 @@ A worker task is well sized when it fits one brief, touches a bounded file set, 
 done-when check and can be evaluated by the head without redoing it. If it cannot be
 stated that way, split it further or keep it in the head.
 
+## Workers run on the small model
+Every worker (scout, builder, checker, optional specialist) runs on the smallest
+capable model the host offers; in Claude Code that is always `model: haiku`
+(`.claude/agents/*.md`, or the `model` parameter of the Agent tool). The head keeps
+the session model. So every worker task has to be small enough for that model:
+a bounded file set, an explicit done-when check and a brief that states the facts
+it needs. Work that cannot be cut that small stays in the head.
+
 ## Scouts are small and many
-Scouts run on the smallest capable model (Claude Code: `model: haiku` in
-`.claude/agents/swarm-scout.md`), so a scout task has to be small enough for it:
+A scout task is the smallest kind:
 - one question over one bounded file set: a package, a handful of files, or one
   flow traced end to end; never "audit the module";
 - a checklist of at most about five items per scout; split a longer list across
@@ -52,8 +67,7 @@ Scouts run on the smallest capable model (Claude Code: `model: haiku` in
 
 Prefer four narrow scouts over one broad one: they run in parallel, each fits a
 small context, and a weak answer costs one narrow redo. When a question needs
-reasoning across modules and cannot be cut this way, the head answers it or sends
-one worker on a larger model and records why.
+reasoning across modules and cannot be cut this way, the head answers it itself.
 
 ## The brief
 Every delegation states, in this order:
@@ -64,7 +78,8 @@ Every delegation states, in this order:
 5. Done-when check the worker runs before reporting.
 6. Constraints: no commit/push/install/destructive actions, no unrelated changes,
    preserve existing user changes, follow project conventions including the shared
-   comment/docstring convention; the agreement in `.agent-workflow/WORKFLOW.md` applies.
+   comment/docstring convention (`.agent-workflow/WORK.md`); the agreement in
+   `.agent-workflow/WORKFLOW.md` applies.
 7. Stop conditions: what to report instead of guessing (missing file, failing
    baseline, ambiguous contract, scope conflict).
 
@@ -93,7 +108,7 @@ two workers are resolved by the head on evidence, never merged blindly.
   verify the integrated result.
 - For a non-trivial change, a checker reviews the final integrated diff against the
   acceptance criteria. The head fixes findings and reruns affected checks.
-- Record every delegation in the local task file: worker kind, brief summary,
+- When the task has a task file, record every delegation in it: worker kind, brief summary,
   result, verdict, what was integrated or rejected. Not transcripts, not raw logs.
 - The user receives the head's concise result. Report a worker failure only when it
   changes the outcome or needs a decision.
@@ -112,7 +127,10 @@ two workers are resolved by the head on evidence, never merged blindly.
 ## Budget
 Parallelism is for independent work, not for looking busy. Cost is counted in
 tokens, not in workers. Narrow scouts on a small model are cheap, so a task may use
-many of them. Builders and checkers inherit the session model: keep them to the
-independent slices the plan shows, typically two to six. A worker that would only
+many of them. Builders and checkers also run on the small model: keep them to the
+independent slices the plan shows, typically two to six per task. A worker that would only
 restate what the head already knows is wasted; a slice the head cannot evaluate is
 unsafe. Both are reasons to re-split, not to spawn more.
+
+Per round, by default send at most about six scouts and three builders/checkers.
+Going beyond that needs a reason recorded in the task file.

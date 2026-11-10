@@ -1,10 +1,11 @@
 ---
 name: data-contracts
-description: "Design or verify schemas, ETL transformations, event ingestion and ML/DS dataset reproducibility. Use for data correctness, lineage, schema evolution or leakage risks."
+description: "Designs or verifies schemas, ETL transformations, event ingestion and ML/DS dataset reproducibility. Use when data correctness,, lineage, schema evolution or leakage is at risk; for database migrations use migration."
 ---
 
 # Data contracts
-Read `.agent-workflow/WORKFLOW.md` if not loaded. Follow the ML/backend profile.
+Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output).
+Follow the ML/backend profile.
 
 ## Procedure
 1. Identify producers, consumers, source of truth and affected schemas. Specify keys, types, nulls, units, timezone/date precision and accepted unknown values.

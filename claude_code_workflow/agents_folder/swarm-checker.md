@@ -1,7 +1,8 @@
 ---
 name: swarm-checker
-description: Verification worker. Use to run one named check or review a diff against stated acceptance criteria; returns Passed/Failed with evidence or findings with location and severity.
+description: Default verification worker. Use to run one named check or review a diff against stated acceptance criteria; returns Passed/Failed with evidence or findings with location and severity.
 tools: Read, Grep, Glob, LS, Bash
+model: haiku
 ---
 
 # Swarm checker

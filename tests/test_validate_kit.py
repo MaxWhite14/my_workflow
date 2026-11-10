@@ -2,6 +2,7 @@
 the failure classes it claims to (stub skills, content drift, parity breaks)."""
 import contextlib
 import io
+import re
 import shutil
 import tempfile
 import unittest
@@ -10,6 +11,7 @@ from pathlib import Path
 from helpers import KIT_ROOT, load_module
 
 vk = load_module(KIT_ROOT / "validate_kit.py", "validate_kit")
+syncer = load_module(KIT_ROOT / "sync_kit.py", "validate_sync")
 
 
 def run_validator():
@@ -33,9 +35,14 @@ class MutatedKit(unittest.TestCase):
         self.root = Path(self.tmp.name)
         for name in ("claude_code_workflow", "cursor_workflow", "codex_workflow", "shared"):
             shutil.copytree(KIT_ROOT / name, self.root / name,
-                            ignore=shutil.ignore_patterns(".DS_Store"))
+                            ignore=shutil.ignore_patterns(".DS_Store", "__pycache__"))
         for name in ("VERSION", "CHANGELOG.md", "LICENSE", "README.md", "INSTALL.md", "sync_kit.py", "SCENARIOS.md"):
-            shutil.copy(KIT_ROOT / name, self.root / name)
+            if (KIT_ROOT / name).exists():
+                shutil.copy(KIT_ROOT / name, self.root / name)
+        # Regenerate so mutations are judged against a self-consistent copy;
+        # live generated-copy drift is TestRealKitIsConsistent's concern.
+        syncer.sync(self.root, check=False)
+        self.skills = sorted(p.name for p in (self.root / "shared/skills_folder").iterdir() if p.is_dir())
         # repoint module globals at the copy
         self._saved = (vk.ROOT, vk.SETS)
         vk.ROOT = self.root
@@ -54,7 +61,7 @@ class MutatedKit(unittest.TestCase):
         self.assertEqual(code, 0)
 
     def test_detects_stub_skill(self):
-        sk = vk.SETS["claude"] / "skills_folder" / "debug" / "SKILL.md"
+        sk = vk.SETS["claude"] / "skills_folder" / self.skills[0] / "SKILL.md"
         sk.write_text("---\ndescription: \"x\"\n---\n\n# /debug\n\nshort.\n")
         code, out = run_validator()
         self.assertEqual(code, 1)
@@ -68,7 +75,7 @@ class MutatedKit(unittest.TestCase):
         self.assertIn("drift", out)
 
     def test_detects_skill_parity_break(self):
-        shutil.rmtree(vk.SETS["cursor"] / "skills_folder" / "loop")
+        shutil.rmtree(vk.SETS["cursor"] / "skills_folder" / self.skills[0])
         code, out = run_validator()
         self.assertEqual(code, 1)
         self.assertIn("missing in cursor", out)
@@ -138,6 +145,110 @@ class MutatedKit(unittest.TestCase):
         code, out = run_validator()
         self.assertEqual(code, 1)
         self.assertIn("commands_folder", out)
+
+    def skill_file(self, index=0):
+        return self.root / "shared/skills_folder" / self.skills[index] / "SKILL.md"
+
+    def test_required_files_include_frontend_profile_and_design_template(self):
+        self.assertIn("shared/profiles/frontend.md", vk.REQUIRED_FILES)
+        self.assertIn("shared/templates/DESIGN.md", vk.REQUIRED_FILES)
+        (self.root / "shared/templates/DESIGN.md").unlink()
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("missing kit file: shared/templates/DESIGN.md", out)
+
+    def test_detects_cursor_rule_without_frontmatter(self):
+        (vk.SETS["cursor"] / "rules_folder" / "99-bad.mdc").write_text("no frontmatter\n")
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("99-bad.mdc: missing frontmatter", out)
+
+    def test_rejects_folded_description(self):
+        path = self.skill_file()
+        path.write_text(re.sub(r"^description:.*$", "description: >\n  folded text",
+                               path.read_text(), count=1, flags=re.M))
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("folded/literal YAML description", out)
+
+    def test_rejects_empty_quoted_description(self):
+        path = self.skill_file()
+        path.write_text(re.sub(r"^description:.*$", 'description: ""', path.read_text(), count=1, flags=re.M))
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("name/description missing or invalid", out)
+
+    def test_rejects_duplicate_description(self):
+        first, second = self.skill_file(0), self.skill_file(1)
+        line = re.search(r"^description:.*$", first.read_text(), re.M)[0]
+        second.write_text(re.sub(r"^description:.*$", lambda _: line, second.read_text(), count=1, flags=re.M))
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn(f"duplicate description of {self.skills[0]}", out)
+
+    def test_rejects_overlong_description(self):
+        path = self.skill_file()
+        path.write_text(re.sub(r"^description:.*$", 'description: "' + "x" * 401 + '"',
+                               path.read_text(), count=1, flags=re.M))
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("description longer than 400", out)
+
+    def test_resolves_backticked_agent_workflow_refs(self):
+        source = self.root / "shared/WORKFLOW.md"
+        source.write_text(source.read_text() + "\nSee `.agent-workflow/checks.json` and "
+                          "`.agent-workflow/templates/DESIGN.md`.\n")
+        syncer.sync(self.root, check=False)
+        self.assertEqual(run_validator()[0], 0, run_validator()[1])
+        source.write_text(source.read_text() + "\nSee `.agent-workflow/profiles/missing.md`.\n")
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("missing .agent-workflow reference profiles/missing.md", out)
+
+    def test_detects_changelog_version_mismatch(self):
+        (self.root / "VERSION").write_text("9.9.9\n")
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("!= VERSION 9.9.9", out)
+
+    def test_detects_stale_readme_title_version(self):
+        readme = self.root / "README.md"
+        readme.write_text(re.sub(r"^# .*$", "# Kit — v0.1", readme.read_text(), count=1, flags=re.M))
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("README.md title version 0.1", out)
+
+    def install_self(self):
+        codex = vk.SETS["codex"]
+        shutil.copytree(codex / "common", self.root / ".agent-workflow")
+        (self.root / ".agent-workflow/checks.json").write_text('{"checks": []}\n')
+        shutil.copytree(codex / "skills_folder", self.root / ".agents/skills")
+        shutil.copytree(codex / "scripts_folder", self.root / ".codex/scripts")
+        shutil.copy(codex / "DEFINITION_OF_DONE.md", self.root)
+        (self.root / "AGENTS.md").write_text((codex / "AGENTS.md").read_text() + "\n## This repository\n")
+
+    def test_self_install_in_sync_passes(self):
+        self.install_self()
+        code, out = run_validator()
+        self.assertEqual(code, 0, out)
+
+    def test_detects_installed_copy_drift(self):
+        self.install_self()
+        workflow = self.root / ".agent-workflow/WORKFLOW.md"
+        workflow.write_text(workflow.read_text() + "\nlocal edit\n")
+        (self.root / ".agents/skills" / self.skills[0] / "extra.md").write_text("x\n")
+        (self.root / "AGENTS.md").write_text("# Other\n")
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        for path in (".agent-workflow/WORKFLOW.md", f".agents/skills/{self.skills[0]}/extra.md", "AGENTS.md"):
+            self.assertIn(f"installed copy drift: {path}", out)
+        self.assertNotIn("checks.json", out)
+
+    def test_detects_orphan_in_generated_copy(self):
+        (vk.SETS["codex"] / "common" / "stale.md").write_text("old\n")
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("codex_workflow/common/stale.md (orphan)", out)
 
 
 if __name__ == "__main__":

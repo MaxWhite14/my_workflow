@@ -10,6 +10,16 @@ ROOT = Path(__file__).resolve().parent
 SETS = {name: ROOT / folder for name, folder in (
     ("claude", "claude_code_workflow"), ("cursor", "cursor_workflow"),
     ("codex", "codex_workflow"))}
+REQUIRED_FILES = (
+    "VERSION", "CHANGELOG.md", "LICENSE", "README.md", "sync_kit.py",
+    "shared/WORKFLOW.md", "shared/DEFINITION_OF_DONE.md", "shared/QUALITY.md",
+    "shared/scripts/run_checks.py", "shared/SKILL_ROUTING.md",
+    "shared/profiles/ml-backend.md", "shared/profiles/frontend.md",
+    "shared/templates/DESIGN.md", "shared/scripts/skill_catalog.py",
+    "shared/SWARM.md", "shared/WORK.md", "shared/VERIFICATION.md", "shared/MEMORY.md")
+# Paths a project creates itself; references to them have no kit source.
+LOCAL_REFS = {"checks.json"}
+MAX_DESCRIPTION = 400
 errors = []
 
 
@@ -18,6 +28,7 @@ def err(message):
 
 
 def skill_names(base):
+    """Validate each skill folder under base and return the set of skill names."""
     names = set()
     for folder in sorted((base / "skills_folder").glob("*")):
         if not folder.is_dir():
@@ -32,8 +43,11 @@ def skill_names(base):
         if not match:
             err(f"{path}: missing frontmatter")
             continue
-        fields = dict(re.findall(r"^(name|description):\s*(.+)$", match[1], re.M))
-        if fields.get("name") != folder.name or not fields.get("description", "").strip(' "\''):
+        fields = dict(re.findall(r"^(name|description):[ \t]*(.*)$", match[1], re.M))
+        description = fields.get("description", "").strip()
+        if re.fullmatch(r"[>|][-+]?", description):
+            err(f"{path}: folded/literal YAML description is not supported")
+        elif fields.get("name") != folder.name or not description.strip(' "\''):
             err(f"{path}: name/description missing or invalid")
         body = match[2]
         # Check a procedure, not a minimum amount of prose.
@@ -42,7 +56,76 @@ def skill_names(base):
     return names
 
 
+def check_descriptions(base):
+    """Require unique skill descriptions of at most MAX_DESCRIPTION characters."""
+    seen = {}
+    for path in sorted((base / "skills_folder").glob("*/SKILL.md")):
+        found = re.search(r"^description:[ \t]*(.*)$", path.read_text(encoding="utf-8"), re.M)
+        text = found[1].strip().strip('"\'').strip() if found else ""
+        if len(text) > MAX_DESCRIPTION:
+            err(f"{path}: description longer than {MAX_DESCRIPTION} characters ({len(text)})")
+        if text and text in seen:
+            err(f"{path}: duplicate description of {seen[text]}")
+        seen.setdefault(text, path.parent.name)
+
+
+def check_agent_workflow_refs(path):
+    """Resolve backticked `.agent-workflow/<path>` references to shared/<path>."""
+    for ref in re.findall(r"`\.agent-workflow/([^`\s]*)`", path.read_text(encoding="utf-8")):
+        if not ref or ref in LOCAL_REFS or re.search(r"[<>*{]", ref):
+            continue
+        top = ref.split("/", 1)[0]
+        if top in {"skills_folder", "DEFINITION_OF_DONE.md"} or not (ROOT / "shared" / ref).exists():
+            err(f"{path}: missing .agent-workflow reference {ref}")
+
+
+def check_version():
+    """Require CHANGELOG's top release and any README title version to equal VERSION."""
+    try:
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    except OSError:
+        return  # reported as a missing kit file
+    top = re.search(r"^## \[([^\]]+)\]", changelog, re.M)
+    if not top or top[1] != version:
+        err(f"CHANGELOG.md top release {top[1] if top else None} != VERSION {version}")
+    title = re.search(r"^# .*$", readme, re.M)
+    stated = re.search(r"\bv?(\d+\.\d+(?:\.\d+)?)\b", title[0]) if title else None
+    if stated and not (version + ".").startswith(stated[1] + "."):
+        err(f"README.md title version {stated[1]} != VERSION {version}")
+
+
+def tree(folder, skip=()):
+    """Map relative paths to bytes for real files under folder."""
+    return {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*")
+            if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
+            and p.name != ".DS_Store" and p.relative_to(folder).as_posix() not in skip}
+
+
+def check_self_install(adapter):
+    """Compare this repository's own Codex install with codex_workflow."""
+    if not (ROOT / ".agent-workflow/WORKFLOW.md").is_file():
+        return
+    codex = SETS["codex"]
+    pairs = ((".agent-workflow", codex / "common", {"checks.json"}),
+             (".agents/skills", codex / "skills_folder", ()),
+             (".codex/scripts", codex / "scripts_folder", ()))
+    for installed, source, skip in pairs:
+        have, want = tree(ROOT / installed, skip), tree(source)
+        for rel in sorted(set(have) | set(want)):
+            if have.get(rel) != want.get(rel):
+                err(f"installed copy drift: {installed}/{rel}")
+    done = ROOT / "DEFINITION_OF_DONE.md"
+    if not done.is_file() or done.read_bytes() != (codex / "DEFINITION_OF_DONE.md").read_bytes():
+        err("installed copy drift: DEFINITION_OF_DONE.md")
+    agents = ROOT / "AGENTS.md"
+    if adapter is None or not agents.is_file() or not agents.read_bytes().startswith(adapter):
+        err("installed copy drift: AGENTS.md")
+
+
 def check_links(path):
+    """Report markdown links whose local targets do not exist."""
     text = path.read_text(encoding="utf-8")
     for link in re.findall(r"\[[^\]]*\]\(([^)]+)\)", text):
         if "://" in link or link.startswith("#"):
@@ -53,13 +136,9 @@ def check_links(path):
 
 
 def main():
+    """Run every check, print errors and return a process exit code."""
     errors.clear()
-    for name in ("VERSION", "CHANGELOG.md", "LICENSE", "README.md", "sync_kit.py",
-                 "shared/WORKFLOW.md", "shared/DEFINITION_OF_DONE.md",
-                 "shared/QUALITY.md", "shared/scripts/run_checks.py",
-                 "shared/SKILL_ROUTING.md", "shared/profiles/ml-backend.md",
-                 "shared/scripts/skill_catalog.py", "shared/SWARM.md",
-                 "shared/WORK.md", "shared/VERIFICATION.md", "shared/MEMORY.md"):
+    for name in REQUIRED_FILES:
         if not (ROOT / name).is_file():
             err(f"missing kit file: {name}")
     if (ROOT / "README_FINAL.md").exists():
@@ -72,6 +151,8 @@ def main():
         if workflow.is_file() and f"`.agent-workflow/{detail}`" not in workflow.read_text(encoding="utf-8"):
             err(f"shared/WORKFLOW.md does not point to its details ({detail})")
     canonical = skill_names(ROOT / "shared")
+    check_descriptions(ROOT / "shared")
+    check_version()
     for name, base in SETS.items():
         if not base.is_dir():
             err(f"missing set: {name}")
@@ -100,6 +181,7 @@ def main():
     for path in (SETS["cursor"] / "rules_folder").glob("*.mdc"):
         if not re.match(r"^---\n.*?\n---\n", path.read_text(), re.S):
             err(f"{path}: missing frontmatter")
+    adapter = None
     if (ROOT / "sync_kit.py").exists():
         spec = importlib.util.spec_from_file_location("kit_sync_check", ROOT / "sync_kit.py")
         module = importlib.util.module_from_spec(spec)
@@ -107,11 +189,15 @@ def main():
         try:
             for path in module.sync(ROOT, check=True):
                 err(f"generated content drift: {path}")
+            adapter = module.expected_files(ROOT).get(SETS["codex"] / "AGENTS.md")
         except OSError as exc:
             err(f"cannot verify generated copies: {exc}")
+    check_self_install(adapter)
     for path in [ROOT / "README.md", *(ROOT / "shared").rglob("*.md")]:
         if path.exists():
             check_links(path)
+    for path in (ROOT / "shared").rglob("*.md"):
+        check_agent_workflow_refs(path)
     if errors:
         print("\n".join(errors))
         print(f"FAILED: {len(errors)} errors")

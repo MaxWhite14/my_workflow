@@ -76,6 +76,27 @@ class ProjectChecks(unittest.TestCase):
         self.configure([self.check(cwd="escape")])
         self.assertEqual(self.run_checks(), 2)
 
+    def test_timeout_fails_hanging_check(self):
+        self.configure([self.check(code="import time; time.sleep(30)", timeout=0.5),
+                        self.check("after")])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(runner.main(["--root", str(self.root)]), 1)
+        self.assertIn("unit: Failed (timeout after 0.5s)", out.getvalue())
+        self.assertIn("after: Passed", out.getvalue())
+
+    def test_timeout_within_limit_passes(self):
+        self.configure([self.check(timeout=60)])
+        self.assertEqual(self.run_checks(), 0)
+
+    def test_invalid_timeout_rejected(self):
+        for bad in (0, -1, "10", True, None, float("inf"), [5]):
+            with self.subTest(timeout=bad):
+                check = self.check(code="from pathlib import Path; Path('ran').touch()", timeout=bad)
+                self.config.write_text(json.dumps({"checks": [check]}, allow_nan=True))
+                self.assertEqual(self.run_checks(), 2)
+                self.assertFalse((self.root / "ran").exists())
+
     def test_no_implicit_success_cache(self):
         self.configure([self.check(code="from pathlib import Path; p=Path('count'); p.write_text(str(int(p.read_text())+1) if p.exists() else '1')")])
         self.assertEqual(self.run_checks(), 0)

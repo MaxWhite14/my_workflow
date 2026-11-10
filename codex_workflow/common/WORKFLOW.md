@@ -26,6 +26,8 @@ Before long or multi-step work, delegation, or a task split into slices, read
   repeated plans, role announcements, routine logs, and unsolicited PR/commit prose.
 - Inspect relevant code and configuration first. Make safe, reversible assumptions;
   ask only about missing decisions that materially affect behavior, scope or risk.
+- Never read a large file whole (roughly over 500 lines): search it, or read only
+  the line ranges you need. Put the same rule into worker briefs.
 - Preserve existing user changes. Complete the requested scope; analysis or review
   alone does not authorize fixes.
 - Above a tiny clear edit, work as the head of a swarm per `.agent-workflow/SWARM.md`;

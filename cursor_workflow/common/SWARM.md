@@ -38,6 +38,23 @@ A worker task is well sized when it fits one brief, touches a bounded file set, 
 done-when check and can be evaluated by the head without redoing it. If it cannot be
 stated that way, split it further or keep it in the head.
 
+## Scouts are small and many
+Scouts run on the smallest capable model (Claude Code: `model: haiku` in
+`.claude/agents/swarm-scout.md`), so a scout task has to be small enough for it:
+- one question over one bounded file set: a package, a handful of files, or one
+  flow traced end to end; never "audit the module";
+- a checklist of at most about five items per scout; split a longer list across
+  several scouts and send them together;
+- facts only: where and what, with `path:line`, and whether it was read or run.
+  Status, severity, priority and design conclusions stay in the head;
+- name known large files in the brief and tell the scout to search them rather
+  than read them whole.
+
+Prefer four narrow scouts over one broad one: they run in parallel, each fits a
+small context, and a weak answer costs one narrow redo. When a question needs
+reasoning across modules and cannot be cut this way, the head answers it or sends
+one worker on a larger model and records why.
+
 ## The brief
 Every delegation states, in this order:
 1. Goal and the deliverable format (facts, diff summary, Passed/Failed with evidence).
@@ -93,7 +110,9 @@ two workers are resolved by the head on evidence, never merged blindly.
   that workers ran when they did not.
 
 ## Budget
-Parallelism is for independent work, not for looking busy. A typical task uses two
-to eight workers; more only when the plan shows that many independent slices. A
-worker that would only restate what the head already knows is wasted; a slice the
-head cannot evaluate is unsafe. Both are reasons to re-split, not to spawn more.
+Parallelism is for independent work, not for looking busy. Cost is counted in
+tokens, not in workers. Narrow scouts on a small model are cheap, so a task may use
+many of them. Builders and checkers inherit the session model: keep them to the
+independent slices the plan shows, typically two to six. A worker that would only
+restate what the head already knows is wasted; a slice the head cannot evaluate is
+unsafe. Both are reasons to re-split, not to spawn more.

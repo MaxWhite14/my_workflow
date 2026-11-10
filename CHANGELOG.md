@@ -2,6 +2,17 @@
 
 Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not projects that install it.
 
+## [2.5.0] — 2026-11-10
+
+- Claude worker swarm-scout runs on `model: haiku` instead of sonnet. On a large
+  reconciliation task scouts were about 45% of session usage.
+- SWARM.md gains "Scouts are small and many": one question over one bounded file
+  set, at most about five checklist items per scout, facts only, judgement stays
+  in the head; prefer four narrow scouts over one broad one. The budget rule now
+  counts tokens, not workers.
+- The shared agreement forbids reading a large file whole (roughly over 500
+  lines): search it or read only the needed line ranges; worker briefs repeat it.
+
 ## [2.4.0] — 2026-11-03
 
 - Split the shared agreement to cut per-session context: WORKFLOW.md keeps the

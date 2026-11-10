@@ -29,6 +29,8 @@ multi-step work, delegation, or a task split into slices.
 - Complete the requested scope. Split large work into verifiable slices without
   silently dropping later slices. Analysis/review alone does not authorize fixes.
 - Use minimal relevant context; load specialized skills/roles only when needed.
+  Never read a large file whole (roughly over 500 lines): search it, or read only
+  the line ranges you need. Put the same rule into worker briefs.
 - Work as the head of a swarm per `.agent-workflow/SWARM.md`: above a tiny clear
   edit, split the work into small briefed worker tasks (scouts, builders, checkers),
   send independent ones out in parallel, evaluate every result against its brief

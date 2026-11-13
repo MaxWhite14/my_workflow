@@ -38,13 +38,38 @@ workers, integration, verification of the integrated state, memory, the final an
 Hand out: exploration beyond a few known files, each independent implementation
 slice, running checks, independent review of the integrated diff, parallel research.
 
-Do not delegate: a tiny clear edit; work whose
-brief would be longer than doing it; anything requiring a user decision; secrets or
+Do not delegate: a tiny clear edit; anything requiring a user decision; secrets or
 credentials handling the user did not authorize for other agents.
 
 A worker task is well sized when it fits one brief, touches a bounded file set, has a
 done-when check and can be evaluated by the head without redoing it. If it cannot be
 stated that way, split it further or keep it in the head.
+
+## Delegation is mandatory
+Above a tiny clear edit the head hands the work out. This covers code, tests, test
+harnesses and helper scripts, exploration across files, running checks and comparing
+their results. "The brief would be longer than doing it" is a reason only for a tiny
+clear edit. Being in the middle of a refactoring or a verification run is not a reason.
+
+The head does a larger piece itself only for one of these reasons:
+- it needs a secret, a credential, or a paid or outward-facing action that the user
+  authorized for the head only;
+- it needs a user decision;
+- it is one mechanical script that rewrites many files at once;
+- it is text the head owns: the reply, task memory, a brief, or instruction and prompt
+  text the user asked the head to write;
+- it cannot be cut into pieces a small-model worker can complete, and the head says
+  what blocked the split;
+- two worker rounds on the slice failed (see "Evaluate before integrating");
+- the host offers no delegation.
+
+Before the first edit of such a piece the head tells the user in one line that it does
+the piece itself and which reason applies. Without that line the edit is not made.
+Every final answer ends with one line: what the workers did and what the head did itself.
+
+After a context summary or compaction the head re-reads `.agent-workflow/WORKFLOW.md`
+and the detail files it points to before continuing: a summary keeps the task, not
+the agreement.
 
 ## Workers run on the small model
 Every worker (scout, builder, checker, optional specialist) runs on the smallest

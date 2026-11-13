@@ -62,6 +62,8 @@ def expected_files(root=ROOT):
             "work above a tiny edit into briefed tasks small enough for a haiku worker to\n"
             "complete, evaluate each result, integrate what passes; keep scope, integration,\n"
             "final verification and the reply in the head.\n"
+            "Delegation is mandatory: do a larger piece yourself only for a reason from the closed\n"
+            "list in `SWARM.md`, and name that reason to the user before the first edit.\n"
             "Use `DEFINITION_OF_DONE.md` for completion; do not print its checklist.\n"
         )
         if tool == "claude":

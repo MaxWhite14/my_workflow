@@ -2,6 +2,18 @@
 
 Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not projects that install it.
 
+## [2.7.0] — 2026-11-14
+
+- Delegation is mandatory. SWARM.md gains a "Delegation is mandatory" section: the head
+  does a piece above a tiny clear edit itself only for a reason from a closed list, names
+  that reason to the user in one line before the first edit, and ends every final answer
+  with one line saying what the workers did and what the head did itself.
+- "The brief would be longer than doing it" no longer excuses the head from delegating
+  anything above a tiny clear edit.
+- After a context summary or compaction the head re-reads WORKFLOW.md and the detail
+  files it points to: a summary keeps the task, not the agreement.
+- The same rule is stated in WORKFLOW.md and in the three tool adapters.
+
 ## [2.6.0] — 2026-11-10
 
 - New skill `prose`: removes AI-writing tells from replies, docs and PR text without

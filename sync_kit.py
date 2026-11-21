@@ -69,7 +69,15 @@ def expected_files(root=ROOT):
         if tool == "claude":
             files[base / "CLAUDE.md"] = (adapter + "\n@.agent-workflow/WORKFLOW.md\n").encode()
         elif tool == "codex":
-            files[base / "AGENTS.md"] = adapter.encode()
+            files[base / "AGENTS.md"] = (adapter + (
+                "\n## Delegation by default\n\n"
+                "Delegate substantive work to native Codex subagents by default. Split work\n"
+                "into small slices with clear completion checks and run independent slices\n"
+                "in parallel. Prefer `gpt-6-luna` for slices it can handle when available.\n"
+                "The main session sets scope, briefs workers, reviews their results, integrates\n"
+                "changes, and verifies the outcome. Follow the model rules, exceptions, and\n"
+                "host limits in `.agent-workflow/SWARM.md`.\n"
+            )).encode()
         else:
             files[base / "rules_folder/00-global.mdc"] = (
                 '---\ndescription: "Shared project workflow"\nalwaysApply: true\n---\n\n' + adapter
@@ -132,9 +140,9 @@ limited and they do not enforce application tests or prove semantic correctness.
             )
         if tool == "codex":
             install += (
-                "\nUse Codex's native subagents under the host rules in SWARM.md. For example:\n"
-                "`Use subagents to map the code and run independent checks. Use the smallest\n"
-                "capable Codex worker model available and review their results yourself.`\n"
+                "\nThe Codex adapter delegates substantive tasks by default under the host rules\n"
+                "in SWARM.md. It prefers `gpt-6-luna` for bounded slices when available and\n"
+                "suitable. The main session coordinates work and verifies the result.\n"
             )
         files[base / "readme.md"] = install.encode()
         files[base / "PROMPT_TO_INSTALL.md"] = (

@@ -4,6 +4,10 @@ Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not pr
 
 ## Unreleased
 
+- The Codex adapter delegates substantive work to native subagents by default.
+  It prefers `gpt-6-luna` for suitable slices and keeps orchestration and final
+  verification in the main session. Host limits and the existing exceptions apply.
+
 - Keep the small-worker workflow across hosts. Use Haiku in Claude Code and the
   smallest capable native model in Codex. Respect the host's delegation rules
   and use sequential slices when delegation is unavailable or disallowed.

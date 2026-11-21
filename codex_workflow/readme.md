@@ -42,6 +42,6 @@ settings merely to install instructions. Show a concise diff summary and gaps.
 Security templates and hooks are separate options; their scanner coverage is
 limited and they do not enforce application tests or prove semantic correctness.
 
-Use Codex's native subagents under the host rules in SWARM.md. For example:
-`Use subagents to map the code and run independent checks. Use the smallest
-capable Codex worker model available and review their results yourself.`
+The Codex adapter delegates substantive tasks by default under the host rules
+in SWARM.md. It prefers `gpt-6-luna` for bounded slices when available and
+suitable. The main session coordinates work and verifies the result.

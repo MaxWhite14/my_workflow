@@ -12,3 +12,12 @@ final verification and the reply in the head.
 Use the model rules and exceptions in `.agent-workflow/SWARM.md` when delegating.
 When delegation is unavailable or disallowed, work sequentially.
 Use `DEFINITION_OF_DONE.md` for completion; do not print its checklist.
+
+## Delegation by default
+
+Delegate substantive work to native Codex subagents by default. Split work
+into small slices with clear completion checks and run independent slices
+in parallel. Prefer `gpt-6-luna` for slices it can handle when available.
+The main session sets scope, briefs workers, reviews their results, integrates
+changes, and verifies the outcome. Follow the model rules, exceptions, and
+host limits in `.agent-workflow/SWARM.md`.

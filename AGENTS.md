@@ -6,11 +6,11 @@ Apply it to ordinary requests as well as explicit skills.
 Select relevant enabled skills yourself using `.agent-workflow/SKILL_ROUTING.md`;
 include compatible personal/project skills, without asking the user to route.
 Work as the head of a swarm per `.agent-workflow/SWARM.md`. The core rule: split
-work above a tiny edit into briefed tasks small enough for a haiku worker to
-complete, evaluate each result, integrate what passes; keep scope, integration,
+work above a tiny edit into bounded tasks a small worker can
+complete. Evaluate each result and integrate what passes; keep scope, integration,
 final verification and the reply in the head.
-Delegation is mandatory: do a larger piece yourself only for a reason from the closed
-list in `SWARM.md`, and name that reason to the user before the first edit.
+Use the model rules and exceptions in `.agent-workflow/SWARM.md` when delegating.
+When delegation is unavailable or disallowed, work sequentially.
 Use `DEFINITION_OF_DONE.md` for completion; do not print its checklist.
 
 ## This repository

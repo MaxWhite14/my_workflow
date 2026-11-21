@@ -2,6 +2,12 @@
 
 Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not projects that install it.
 
+## Unreleased
+
+- Keep the small-worker workflow across hosts. Use Haiku in Claude Code and the
+  smallest capable native model in Codex. Respect the host's delegation rules
+  and use sequential slices when delegation is unavailable or disallowed.
+
 ## [2.7.0] — 2026-11-14
 
 - Delegation is mandatory. SWARM.md gains a "Delegation is mandatory" section: the head

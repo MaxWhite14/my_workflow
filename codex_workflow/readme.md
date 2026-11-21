@@ -28,7 +28,7 @@ Remove/replace only obsolete workflow-kit rules after comparing local edits;
 old stage gates and verbose output templates must not stay active alongside v2.
 Historical `plan.md` is not an installation source. The swarm policy in
 `.agent-workflow/SWARM.md` uses the host's native subagents when available and
-falls back to sequential slices otherwise; no role library is required for it.
+permitted, and falls back to sequential slices otherwise. Built-in roles suffice.
 
 Configure actual required project checks from manifests/existing CI using
 `.agent-workflow/QUALITY.md`. Adapt the quality CI template for project runtime,
@@ -41,3 +41,7 @@ Do not install dependencies, modify product code, commit, push or change remote
 settings merely to install instructions. Show a concise diff summary and gaps.
 Security templates and hooks are separate options; their scanner coverage is
 limited and they do not enforce application tests or prove semantic correctness.
+
+Use Codex's native subagents under the host rules in SWARM.md. For example:
+`Use subagents to map the code and run independent checks. Use the smallest
+capable Codex worker model available and review their results yourself.`

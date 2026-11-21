@@ -6,6 +6,8 @@ description: "Implements a large task in resumable, independently checked slices
 # task-loop
 
 Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output).
+Delegate only under the rules in `.agent-workflow/SWARM.md`. Otherwise run slices
+sequentially and record their evidence directly.
 
 ## Procedure
 1. Persist goal, acceptance criteria, decisions and ordered subtasks in .project-context/local/tasks/<id>.md. Each subtask has dependencies, done-when checks and its own subtask status (pending/in-progress/done/blocked); the task Status uses the DEFINITION_OF_DONE.md set.

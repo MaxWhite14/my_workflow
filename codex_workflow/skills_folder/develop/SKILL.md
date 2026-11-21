@@ -6,6 +6,8 @@ description: "Implements a requested feature or change with acceptance checks an
 # develop
 
 Applies: `.agent-workflow/WORKFLOW.md` (verification, memory, concise output).
+Follow `.agent-workflow/SWARM.md` at each step. If delegation is unavailable or
+disallowed, do the scout, builder and checker work sequentially in the head.
 
 ## Procedure
 1. Read the shared agreement, relevant memory and source. Send scouts for exploration beyond a few known files. Define observable acceptance criteria and affected tests; decompose the scope into independent slices per `.agent-workflow/SWARM.md`. For a tiny clear edit a short internal plan is enough and no workers are needed.

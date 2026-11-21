@@ -28,7 +28,7 @@ Remove/replace only obsolete workflow-kit rules after comparing local edits;
 old stage gates and verbose output templates must not stay active alongside v2.
 Historical `plan.md` is not an installation source. The swarm policy in
 `.agent-workflow/SWARM.md` uses the host's native subagents when available and
-falls back to sequential slices otherwise; no role library is required for it.
+permitted, and falls back to sequential slices otherwise. Built-in roles suffice.
 
 Configure actual required project checks from manifests/existing CI using
 `.agent-workflow/QUALITY.md`. Adapt the quality CI template for project runtime,

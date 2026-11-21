@@ -59,11 +59,11 @@ def expected_files(root=ROOT):
             "Select relevant enabled skills yourself using `.agent-workflow/SKILL_ROUTING.md`;\n"
             "include compatible personal/project skills, without asking the user to route.\n"
             "Work as the head of a swarm per `.agent-workflow/SWARM.md`. The core rule: split\n"
-            "work above a tiny edit into briefed tasks small enough for a haiku worker to\n"
-            "complete, evaluate each result, integrate what passes; keep scope, integration,\n"
+            "work above a tiny edit into bounded tasks a small worker can\n"
+            "complete. Evaluate each result and integrate what passes; keep scope, integration,\n"
             "final verification and the reply in the head.\n"
-            "Delegation is mandatory: do a larger piece yourself only for a reason from the closed\n"
-            "list in `SWARM.md`, and name that reason to the user before the first edit.\n"
+            "Use the model rules and exceptions in `.agent-workflow/SWARM.md` when delegating.\n"
+            "When delegation is unavailable or disallowed, work sequentially.\n"
             "Use `DEFINITION_OF_DONE.md` for completion; do not print its checklist.\n"
         )
         if tool == "claude":
@@ -108,7 +108,7 @@ Remove/replace only obsolete workflow-kit rules after comparing local edits;
 old stage gates and verbose output templates must not stay active alongside v2.
 Historical `plan.md` is not an installation source. The swarm policy in
 `.agent-workflow/SWARM.md` uses the host's native subagents when available and
-falls back to sequential slices otherwise; no role library is required for it.
+permitted, and falls back to sequential slices otherwise. Built-in roles suffice.
 
 Configure actual required project checks from manifests/existing CI using
 `.agent-workflow/QUALITY.md`. Adapt the quality CI template for project runtime,
@@ -129,6 +129,12 @@ limited and they do not enforce application tests or prove semantic correctness.
                 "Copy `agents_folder/swarm-*.md` into `.claude/agents/` to give the head the\n"
                 "scout/builder/checker workers from SWARM.md with restricted tools; the rest of\n"
                 "agents_folder/ is an optional role library. Built-in subagents also work.\n"
+            )
+        if tool == "codex":
+            install += (
+                "\nUse Codex's native subagents under the host rules in SWARM.md. For example:\n"
+                "`Use subagents to map the code and run independent checks. Use the smallest\n"
+                "capable Codex worker model available and review their results yourself.`\n"
             )
         files[base / "readme.md"] = install.encode()
         files[base / "PROMPT_TO_INSTALL.md"] = (

@@ -4,15 +4,14 @@ The agent working on a project is the head of a swarm. It does not carry the who
 task in one context: it splits the work into small briefed worker tasks, hands them
 out, evaluates every result and integrates what passes.
 
-The core rule of the swarm: cut every task until a haiku worker can complete each
-piece from its brief alone. Decomposition is the head's main job; a piece that is
-still too big is split again, not handed to a stronger model. This is the default working
-mode for every task above a tiny clear edit, with or without an explicit skill.
+The core rule of the swarm: cut every task until a small worker can complete each
+piece from its brief alone. Split oversized pieces again. This applies to work
+above a tiny clear edit, even when the head executes the slices sequentially.
 It is a division of labor, not a fixed chain of roles or a reporting ceremony.
 
 A tiny clear edit is roughly 10 changed lines or fewer, in files the head has
 already read, within one module, with no exploration needed. The head does it
-directly; anything larger goes through the swarm.
+directly. For larger work, apply the delegation rules below.
 
 ## Roles
 - Head: the main session. It owns the request, acceptance criteria, decomposition,
@@ -45,10 +44,10 @@ A worker task is well sized when it fits one brief, touches a bounded file set, 
 done-when check and can be evaluated by the head without redoing it. If it cannot be
 stated that way, split it further or keep it in the head.
 
-## Delegation is mandatory
-Above a tiny clear edit the head hands the work out. This covers code, tests, test
-harnesses and helper scripts, exploration across files, running checks and comparing
-their results. "The brief would be longer than doing it" is a reason only for a tiny
+## When to delegate
+When the user and host permit delegation, the head hands out work above a tiny
+clear edit. This covers code, tests, test harnesses, helper scripts, exploration
+across files, running checks and comparing their results. "The brief would be longer than doing it" is a reason only for a tiny
 clear edit. Being in the middle of a refactoring or a verification run is not a reason.
 
 The head does a larger piece itself only for one of these reasons:
@@ -61,21 +60,22 @@ The head does a larger piece itself only for one of these reasons:
 - it cannot be cut into pieces a small-model worker can complete, and the head says
   what blocked the split;
 - two worker rounds on the slice failed (see "Evaluate before integrating");
-- the host offers no delegation.
+- the host or user disallows delegation, the tools are unavailable, or no capable
+  small model is available.
 
 Before the first edit of such a piece the head tells the user in one line that it does
 the piece itself and which reason applies. Without that line the edit is not made.
-Every final answer ends with one line: what the workers did and what the head did itself.
+When workers ran, end the final answer with one line on what they did and what
+the head did itself. When a requested delegation was unavailable, say so.
 
 After a context summary or compaction the head re-reads `.agent-workflow/WORKFLOW.md`
 and the detail files it points to before continuing: a summary keeps the task, not
 the agreement.
 
 ## Workers run on the small model
-Every worker (scout, builder, checker, optional specialist) runs on the smallest
-capable model the host offers; in Claude Code that is always `model: haiku`
-(`.claude/agents/*.md`, or the `model` parameter of the Agent tool). The head keeps
-the session model. So every worker task has to be small enough for that model:
+Every worker (scout, builder, checker, optional specialist) uses the smallest
+capable model available under the host rules below. The head keeps its session
+model. Every worker task has to be small enough for that model:
 a bounded file set, an explicit done-when check and a brief that states the facts
 it needs. Work that cannot be cut that small stays in the head.
 
@@ -132,17 +132,25 @@ two workers are resolved by the head on evidence, never merged blindly.
   whole change, not per worker. A worker's passing run on its own slice does not
   verify the integrated result.
 - For a non-trivial change, a checker reviews the final integrated diff against the
-  acceptance criteria. The head fixes findings and reruns affected checks.
+  acceptance criteria when delegation is permitted. Otherwise the head does the review.
+  The head fixes findings and reruns affected checks.
 - When the task has a task file, record every delegation in it: worker kind, brief summary,
   result, verdict, what was integrated or rejected. Not transcripts, not raw logs.
 - The user receives the head's concise result. Report a worker failure only when it
   changes the outcome or needs a decision.
 
 ## Host mechanics
-- Claude Code: the Agent tool with built-in or project subagents from `.claude/agents/`.
-  Send independent agent calls in one message. Use worktree isolation for parallel
-  builders. A fork must not re-delegate.
-- Codex: the host's subagent/multi-agent facility when it is available and enabled.
+- Claude Code: use the Agent tool with project roles in `.claude/agents/` or built-in
+  subagents. Select `model: haiku` through the role or Agent tool. Send independent
+  calls in one message. Use worktree isolation for parallel builders. Delegate
+  proactively when policy permits. A fork must not re-delegate.
+- Codex: use native subagents when available and permitted. If the host requires an
+  explicit request, a request to use subagents or delegate counts. A request for a
+  plan or decomposition alone does not. Use the smallest capable Codex model exposed
+  by that client, such as `gpt-6-luna` for bounded work where supported, and set the
+  override on the worker only. If that model is unavailable, check whether another
+  permitted small model fits. Otherwise continue sequentially and report the fallback
+  if delegation was requested. See the [Codex subagents guide](https://learn.chatgpt.com/docs/agent-configuration/subagents).
 - Cursor: subagents or background agents when enabled for the project.
 - Delegation disabled, unavailable or not authorized: apply the same decomposition
   sequentially in the head. Write each brief and done-when check into the task file,

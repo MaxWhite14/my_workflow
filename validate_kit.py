@@ -18,7 +18,8 @@ REQUIRED_FILES = (
     "shared/templates/DESIGN.md", "shared/scripts/skill_catalog.py",
     "shared/SWARM.md", "shared/WORK.md", "shared/VERIFICATION.md", "shared/MEMORY.md",
     "glm_workflow/agents_folder/scout.md", "glm_workflow/agents_folder/developer.md",
-    "glm_workflow/agents_folder/checker.md")
+    "glm_workflow/agents_folder/checker.md", "glm_workflow/hooks_folder/review_command.py",
+    "glm_workflow/hooks_folder/policy.json", "glm_workflow/hooks_folder/config.example.json")
 # Paths a project creates itself; references to them have no kit source.
 LOCAL_REFS = {"checks.json"}
 MAX_DESCRIPTION = 400
@@ -163,6 +164,31 @@ def check_roles(base):
             err(f"{path}: model and thoughtLevel do not belong in the kit")
 
 
+def check_hook():
+    """Check the optional ZCode permission hook: readable JSON, compiling patterns, local code only."""
+    folder = SETS["zcode"] / "hooks_folder"
+    try:
+        policy = json.loads((folder / "policy.json").read_text(encoding="utf-8"))
+        config = json.loads((folder / "config.example.json").read_text(encoding="utf-8"))
+        text = (folder / "review_command.py").read_text(encoding="utf-8")
+    except (OSError, ValueError) as exc:
+        err(f"hooks_folder: cannot read the hook files ({exc})")
+        return
+    for group in ("deny", "sensitive"):
+        for rule in policy.get(group, []):
+            try:
+                re.compile(rule["pattern"])
+            except (KeyError, TypeError, re.error) as exc:
+                err(f"hooks_folder/policy.json: bad {group} pattern ({exc})")
+    hooks = config.get("hooks", {})
+    if hooks.get("enabled") is not True or not hooks.get("events", {}).get("PermissionRequest"):
+        err("hooks_folder/config.example.json: the hook is not registered for PermissionRequest")
+    for forbidden in ("urllib", "socket", "subprocess", "sqlite3", "http", "requests",
+                      "os.system", "eval(", "exec(", "popen", "__import__"):
+        if forbidden in text:
+            err(f"hooks_folder/review_command.py contains {forbidden}")
+
+
 def main():
     """Run every check, print errors and return a process exit code."""
     errors.clear()
@@ -183,6 +209,7 @@ def main():
     check_version()
     if SETS["zcode"].is_dir():
         check_roles(SETS["zcode"])
+        check_hook()
     for name, base in SETS.items():
         if not base.is_dir():
             err(f"missing set: {name}")

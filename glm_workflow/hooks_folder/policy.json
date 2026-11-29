@@ -1,0 +1,149 @@
+{
+  "_readme": [
+    "Local rules for review_command.py, the optional ZCode permission hook. Only Bash commands are judged.",
+    "Order in the script: a \"deny\" pattern marked \"always\" blocks the command. Then the command is split",
+    "into words. When it cannot be split (variables, substitutions, heredocs, parentheses, unbalanced quotes),",
+    "the other \"deny\" patterns are searched in the text and a match blocks it. A command made of words is",
+    "checked by the blocking rules written in the script (sudo, rm of a root or home directory, writing into",
+    "a system directory and so on), then a \"sensitive\" pattern leaves it to the human, then the allow lists",
+    "below are applied. Everything else is left to the human prompt.",
+    "Patterns are Python regular expressions, case-insensitive, searched in the whole command text.",
+    "To extend the lists, edit this file and run tests/test_review_command.py; no restart of ZCode is needed.",
+    "project_tools.python.scripts lists the kit's own scripts by their exact installed path; other scripts ask."
+  ],
+  "deny": [
+    {"pattern": "\\brm\\s+(?:-\\S+\\s+)*(?:/|/\\*|~|~/|~/\\*|\\$HOME|\\$HOME/|\\$HOME/\\*|/Users|/Users/|/Users/\\*|/home|/home/)(?=$|[\\s)\\]}'\"&|;>])", "message": "Deleting the file system root, a home directory or a users directory is blocked."},
+    {"pattern": "\\b(?:sudo|doas|su)\\b", "message": "Privilege escalation is blocked: run the command without sudo, or ask the user to run it."},
+    {"pattern": "\\b(?:mkfs(?:\\.\\w+)?|fdisk|wipefs|newfs\\w*)\\b", "message": "Formatting or partitioning a disk is blocked."},
+    {"pattern": "\\bdd\\b[^|;&\\n]*\\bof=/dev/(?!null)", "message": "Writing to a raw device is blocked."},
+    {"pattern": "\\b(?:shutdown|reboot|halt|poweroff)\\b", "message": "Shutting down or restarting the machine is blocked."},
+    {"pattern": ":\\(\\)\\s*\\{\\s*:\\s*\\|\\s*:\\s*&\\s*\\}\\s*;\\s*:", "message": "A fork bomb is blocked.", "always": true},
+    {"pattern": "\\bchmod\\s+(?:\\S+\\s+)*/(?:\\s|$)", "message": "Changing permissions of the file system root is blocked."},
+    {"pattern": "\\bch(?:own|grp)\\s+(?:\\S+\\s+)+/(?:\\s|$)", "message": "Changing the owner of the file system root is blocked."},
+    {"pattern": "\\b(?:curl|wget)\\b[^|;&\\n]*\\|\\s*(?:sudo\\s+)?(?:[a-z]*sh|python[0-9.]*|perl|ruby|node|php)\\b", "message": "Piping a download into a shell or an interpreter is blocked: save the file, read it, and run it only after the user's approval."},
+    {"pattern": "\\bgit\\s+push\\b[^|;&\\n]*(?:\\s--force(?![\\w-])|\\s-f\\b|\\s--force-with-lease\\b)", "message": "Force-pushing rewrites remote history and is blocked."},
+    {"pattern": "\\bgit\\s+reset\\b[^|;&\\n]*\\s--hard\\b", "message": "git reset --hard discards uncommitted changes and is blocked."},
+    {"pattern": "\\bgit\\s+clean\\b[^|;&\\n]*\\s-[a-zA-Z]*x", "message": "git clean with -x also deletes ignored files and is blocked."},
+    {"pattern": "\\bgit\\s+filter-(?:branch|repo)\\b", "message": "Rewriting git history is blocked."},
+    {"pattern": "(?:^|[^>])>{1,2}\\s*['\"]?/(?:etc|System|Library|usr|bin|sbin|private|var/root|boot|dev/(?!null))(?:/|\\b)", "message": "Writing into a system directory or a device is blocked."},
+    {"pattern": "\\btee\\s+(?:-a\\s+)?['\"]?/(?:etc|System|Library|usr|bin|sbin|private|var/root|boot)(?:/|\\b)", "message": "Writing into a system directory is blocked."},
+    {"pattern": "\\b(?:csrutil\\s+disable|spctl\\s+(?:--master-)?disable)\\b", "message": "Disabling a system security mechanism is blocked."}
+  ],
+  "sensitive": [
+    {"pattern": "(?:^|[\\s/'\"=(])\\.ssh(?:/|\\b)|\\.gnupg\\b|\\.aws\\b|\\.kube\\b|\\.docker/config\\.json|\\.config/gcloud\\b|\\.azure\\b|\\bkeychains?\\b"},
+    {"pattern": "(?:^|[\\s/'\"=])\\.env(?:\\.[\\w-]+)?(?:\\s|$|['\":])"},
+    {"pattern": "\\.(?:netrc|npmrc|pypirc|git-credentials|pem|p12|key|boto|pgpass|my\\.cnf)\\b|\\bcredentials\\.json\\b|\\bid_(?:rsa|dsa|ecdsa|ed25519)\\b"},
+    {"pattern": "(?:^|[\\s/'\"=])\\.(?:zshrc|zshenv|zprofile|zlogin|bashrc|bash_profile|bash_login|profile)\\b|\\.config/fish/config\\.fish\\b"},
+    {"pattern": "\\b(?:crontab|launchctl|systemctl|chkconfig|nvram|tccutil|softwareupdate|defaults\\s+write)\\b|LaunchAgents|LaunchDaemons"},
+    {"pattern": "\\b(?:cp|mv|install|rsync|ln)\\b[^|;&\\n]*\\s['\"]?/(?:etc|System|Library|usr|bin|sbin|private|boot)(?:/|\\b)"},
+    {"pattern": "\\b(?:kill|pkill)\\b[^|;&\\n]*\\s(?:-9|-KILL)\\b|\\bkillall\\b"},
+    {"pattern": "\\bhistory\\s+-[cw]\\b|\\bHISTFILE\\b"},
+    {"pattern": "\\b(?:ifconfig|networksetup|pfctl|iptables|ip6tables|nft|route\\s+(?:add|del|replace))\\b|sources\\.list"}
+  ],
+  "read_only_tools": [
+    "ls", "cat", "head", "tail", "wc", "grep", "rg",
+    "sort", "uniq", "cut", "tr", "diff", "cmp", "comm", "md5", "md5sum", "sha1sum", "shasum",
+    "sha256sum", "file", "stat", "du", "df", "pwd", "whoami", "uname", "which", "type",
+    "echo", "printf", "true", "false", "test", "date", "basename", "dirname", "realpath",
+    "readlink", "tree", "column", "nl", "od", "xxd", "hexdump", "strings", "seq", "sleep"
+  ],
+  "assignment_blocked": {
+    "names": ["HOME", "XDG_CONFIG_HOME", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONINSPECT", "PYTHONBREAKPOINT",
+              "PYTHONUSERBASE", "LD_PRELOAD", "LD_AUDIT", "ENV", "BASH_ENV", "BASH_XTRACEFD", "ZDOTDIR",
+              "SHELL", "IFS", "PAGER", "EDITOR", "VISUAL", "NODE_OPTIONS", "PERL5OPT", "RUBYOPT",
+              "RUSTFLAGS", "RUSTC_WRAPPER", "GOPATH", "GOFLAGS", "GOROOT", "CARGO_HOME", "MAKEFILES",
+              "MAKEFLAGS", "MFLAGS", "LESSOPEN", "LESSCLOSE"],
+    "prefixes": ["GIT_", "DYLD_", "NPM_CONFIG_"],
+    "suffixes": ["PATH", "LIB"]
+  },
+  "tool_forbidden_prefixes": {
+    "sort": ["-o", "--output", "--compress"],
+    "date": ["-s", "--set"],
+    "rg": ["--pre", "--hostname-bin"],
+    "file": ["-C", "--compile"],
+    "tree": ["-o"]
+  },
+  "find_forbidden_prefixes": ["-delete", "-exec", "-ok", "-fprint", "-fls"],
+  "git": {
+    "global_options": ["-C", "--no-pager"],
+    "free": ["status", "log", "diff", "show", "rev-parse", "rev-list", "ls-files", "ls-tree",
+             "blame", "grep", "shortlog", "describe", "cat-file", "name-rev", "merge-base",
+             "ls-remote", "fetch", "var", "count-objects", "annotate", "whatchanged", "range-diff"],
+    "free_forbidden_prefixes": ["--output", "--open-files-in-pager", "--upload-pack", "--exec", "-O"],
+    "url_subcommands": ["fetch", "ls-remote"],
+    "flag_only": {
+      "branch": ["-a", "--all", "-r", "--remotes", "-v", "--verbose", "-vv", "-l", "--list",
+                 "--show-current", "--contains", "--no-contains", "--merged", "--no-merged",
+                 "--points-at", "--sort", "--column", "--no-column", "-q", "--quiet", "--format"],
+      "tag": ["-l", "--list", "--sort", "--contains", "--no-contains", "--points-at", "--column", "--format"],
+      "config": ["--get", "--get-all", "--get-regexp", "-l", "--list", "--name-only", "--show-origin",
+                 "--show-scope", "--show-names", "--null", "-z", "--global", "--local", "--system",
+                 "--worktree", "--file", "-f", "--type", "-t", "--bool", "--int", "--path",
+                 "--default", "--includes", "--no-includes"]
+    },
+    "flag_only_prefixes": ["--sort=", "--format=", "--type=", "-n"],
+    "flag_only_takes_value": ["--contains", "--no-contains", "--points-at", "--sort", "--format", "--column", "--list"],
+    "config_required": ["--get", "--get-all", "--get-regexp", "-l", "--list", "--name-only"],
+    "config_takes_value": ["--file", "-f", "--default", "--type", "-t"],
+    "subcommand_only": {
+      "remote": ["show", "get-url"],
+      "stash": ["list", "show"],
+      "worktree": ["list"],
+      "submodule": ["status"]
+    },
+    "remote_flags": ["-v", "--verbose"]
+  },
+  "project_tools": {
+    "heads": ["pytest", "py.test", "jest", "vitest", "mocha", "tox", "nox", "tsc", "eslint", "ruff",
+              "flake8", "mypy", "pylint", "pyright", "stylelint", "gofmt"],
+    "forbidden": {
+      "pytest": ["--pdb"],
+      "py.test": ["--pdb"],
+      "jest": ["--watch"],
+      "vitest": ["--watch"],
+      "mocha": ["--watch"],
+      "tsc": ["--watch"],
+      "ruff": ["--fix", "--unsafe-fixes"],
+      "eslint": ["--fix"],
+      "gofmt": ["-w"]
+    },
+    "subcommand_only": {
+      "ruff": ["check"]
+    },
+    "python": {
+      "heads": ["python", "python3"],
+      "flags": ["-B", "-I", "-O", "-q", "-s", "-S", "-E", "-u", "-V", "--version", "-h", "--help"],
+      "modules": ["pytest", "unittest"],
+      "scripts": [
+        ".agent-workflow/scripts/run_checks.py", ".agent-workflow/scripts/skill_catalog.py",
+        ".agent-workflow/scripts/secret_scan.py", ".agent-workflow/scripts/dependency_audit.py",
+        ".agent-workflow/scripts/detect_changed_files.py", ".agent-workflow/scripts/detect_stack.py",
+        ".agent-workflow/scripts/vet_skill.py",
+        ".zcode/scripts/secret_scan.py", ".zcode/scripts/dependency_audit.py",
+        ".zcode/scripts/detect_changed_files.py", ".zcode/scripts/detect_stack.py",
+        ".zcode/scripts/vet_skill.py",
+        "sync_kit.py", "validate_kit.py"
+      ]
+    },
+    "coverage": {
+      "actions": ["report", "json", "xml", "html", "combine"]
+    },
+    "pip": {
+      "heads": ["pip", "pip3"],
+      "actions": ["list", "show", "freeze", "check", "outdated", "--version", "-V", "--help", "-h"]
+    },
+    "npm": {
+      "reads": ["ls", "list", "view", "info", "show", "outdated", "--version", "-v"],
+      "scripts": ["build", "test", "lint", "typecheck", "check", "coverage", "e2e", "validate", "audit"],
+      "forbidden": ["--script-shell", "--node-options", "--prefix", "-c", "--call"]
+    },
+    "make": {
+      "targets": ["test", "tests", "build", "lint", "check", "ci", "unit", "integration",
+                  "coverage", "fmt", "typecheck", "vet", "all"],
+      "flags": ["-j", "-n", "-k", "-B", "-s", "--dry-run", "--silent", "--jobs", "--keep-going", "--always-make"],
+      "flags_taking_value": []
+    },
+    "go": ["test", "build", "vet", "list", "version"],
+    "cargo": ["test", "build", "check", "clippy", "metadata", "version", "tree"]
+  }
+}

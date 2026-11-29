@@ -201,6 +201,19 @@ limited and they do not enforce application tests or prove semantic correctness.
                 "installed role. A pinned model without a thought level does not start. If\n"
                 "the project also uses Codex, keep both tool sections in AGENTS.md; each\n"
                 "applies to its own tool.\n"
+                "\nOptional permission hook, local rules only: copy `hooks_folder/review_command.py`\n"
+                "and `hooks_folder/policy.json` into `.zcode/hooks/` and merge\n"
+                "`hooks_folder/config.example.json` into the project's `.zcode/config.json`\n"
+                "when the user asks for fewer permission prompts. The example reaches the script\n"
+                "through `${ZCODE_PROJECT_DIR}`, the project directory, so it does not depend on\n"
+                "the working directory of the hook process. Read-only commands, git reads,\n"
+                "the listed test and build tools and the kit's own scripts then run without a\n"
+                "prompt; clearly dangerous commands are blocked with a message; secrets,\n"
+                "formatters, other scripts and everything else go to the user. Nothing leaves\n"
+                "the machine and no model is called. Extend the lists in `policy.json`. The\n"
+                "hook config is read when ZCode starts: restart it (or reload the host) and\n"
+                "confirm with `git status` running without a prompt; remove the `hooks` key\n"
+                "from `.zcode/config.json` to turn it off.\n"
             )
         files[base / "readme.md"] = install.encode()
         files[base / "PROMPT_TO_INSTALL.md"] = (

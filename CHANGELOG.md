@@ -13,6 +13,18 @@ Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not pr
   the updated plan. The instruction files of all four tools carry a "Plan first"
   section; WORK.md, the task-loop and swarm skills and INSTALL.md follow it.
 
+- Optional ZCode permission hook in `glm_workflow/hooks_folder/`: `review_command.py`,
+  `policy.json` and `config.example.json`. Installed into a project's `.zcode/hooks/`
+  and registered in its `.zcode/config.json`, it judges Bash commands locally, with
+  no model and no network: read-only tools, git reads, the listed test and build
+  tools and the kit's own scripts run without a prompt; clearly dangerous commands
+  (sudo, deleting a root or home directory, force-push, `git reset --hard`, piping
+  a download into a shell, writing into system directories and the like) are
+  blocked with a message; secrets, formatters, workspace scripts and everything
+  else go to the user. A command the hook cannot split into words (variables,
+  substitutions, heredocs) is never allowed. Decision table in
+  `tests/test_review_command.py`; `validate_kit.py` checks the three files.
+
 - New bundle `glm_workflow/` for ZCode: AGENTS.md, skills in `.zcode/skills/`,
   scripts in `.zcode/scripts/` and twelve worker roles in
   `glm_workflow/agents_folder/` (`scout`, `developer`, `checker` and the

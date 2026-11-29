@@ -14,7 +14,7 @@
 - [Codex](codex_workflow/readme.md): AGENTS.md, навыки в .agents/skills/.
 - [Claude Code](claude_code_workflow/readme.md): CLAUDE.md, навыки в .claude/skills/.
 - [Cursor](cursor_workflow/readme.md): .cursor/rules/, навыки в .cursor/skills/.
-- [ZCode](glm_workflow/readme.md): AGENTS.md, роли в .zcode/agents/, навыки в .zcode/skills/.
+- [ZCode](glm_workflow/readme.md): AGENTS.md, роли в .zcode/agents/, навыки в .zcode/skills/, опциональный хук прав в .zcode/hooks/.
 
 Каждый комплект самодостаточен: можно скопировать только его папку.
 common/ устанавливается в .agent-workflow/. Обычные запросы тоже подчиняются правилам.

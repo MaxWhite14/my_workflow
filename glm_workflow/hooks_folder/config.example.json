@@ -1,0 +1,23 @@
+{
+  "hooks": {
+    "enabled": true,
+    "timeoutMs": 5000,
+    "maxOutputBytes": 8192,
+    "events": {
+      "PermissionRequest": [
+        {
+          "matcher": "Bash",
+          "hooks": [
+            {
+              "type": "process",
+              "command": "/usr/bin/python3",
+              "args": ["${ZCODE_PROJECT_DIR}/.zcode/hooks/review_command.py"],
+              "timeoutMs": 3000,
+              "statusMessage": "Checking the command against local rules"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

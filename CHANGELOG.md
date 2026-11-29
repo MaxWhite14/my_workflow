@@ -14,15 +14,19 @@ Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not pr
   section; WORK.md, the task-loop and swarm skills and INSTALL.md follow it.
 
 - Optional ZCode permission hook in `glm_workflow/hooks_folder/`: `review_command.py`,
-  `policy.json` and `config.example.json`. Installed into a project's `.zcode/hooks/`
-  and registered in its `.zcode/config.json`, it judges Bash commands locally, with
-  no model and no network: read-only tools, git reads, the listed test and build
-  tools and the kit's own scripts run without a prompt; clearly dangerous commands
-  (sudo, deleting a root or home directory, force-push, `git reset --hard`, piping
-  a download into a shell, writing into system directories and the like) are
-  blocked with a message; secrets, formatters, workspace scripts and everything
-  else go to the user. A command the hook cannot split into words (variables,
-  substitutions, heredocs) is never allowed. Decision table in
+  `policy.json` and `config.example.json`. The script and the lists go into a project's
+  `.zcode/hooks/`; the example registers the hook once per machine in the user config
+  `~/.zcode/cli/config.json` on the `PreToolUse` event and reaches each project's script
+  through `${ZCODE_PROJECT_DIR}`. It judges Bash commands locally, with no model and no
+  network: read-only tools, git reads, the listed test and build tools and the kit's own
+  scripts run without a prompt; clearly dangerous commands (sudo, deleting a root or home
+  directory, force-push, `git reset --hard`, piping a download into a shell, writing into
+  system directories and the like) are blocked with a message; secrets, formatters,
+  workspace scripts and everything else go to the user. A command the hook cannot split
+  into words (variables, substitutions, heredocs) is never allowed. `PreToolUse` is
+  required: on `PermissionRequest` ZCode shows its approval card for every high-risk
+  command before asking the hook, and a registration in the project's `.zcode/config.json`
+  is blocked by ZCode 4.0.0 as "pending workspace trust". Decision table in
   `tests/test_review_command.py`; `validate_kit.py` checks the three files.
 
 - New bundle `glm_workflow/` for ZCode: AGENTS.md, skills in `.zcode/skills/`,

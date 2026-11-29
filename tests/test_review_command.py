@@ -1,8 +1,11 @@
 """Verify the optional ZCode permission hook: local rules, fail-closed to the human."""
 import io
 import json
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -485,6 +488,44 @@ class Protocol(unittest.TestCase):
         self.assertEqual(json.loads(out)["hookSpecificOutput"]["decision"]["behavior"], "allow")
 
 
+class PreToolUse(unittest.TestCase):
+    """The same verdicts as permission decisions taken before any permission request."""
+
+    def run_hook(self, command, tool="Bash"):
+        payload = {"hook_event_name": "PreToolUse", "tool_name": tool,
+                   "tool_input": {"command": command}, "cwd": "/tmp", "session_id": "s1"}
+        out = io.StringIO()
+        original, sys.stdin = sys.stdin, io.StringIO(json.dumps(payload))
+        try:
+            with redirect_stdout(out):
+                code = hook.main()
+        finally:
+            sys.stdin = original
+        return code, out.getvalue()
+
+    def test_allow_is_a_permission_decision(self):
+        code, out = self.run_hook("git status")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out), {"hookSpecificOutput": {
+            "hookEventName": "PreToolUse", "permissionDecision": "allow"}})
+
+    def test_deny_carries_a_reason(self):
+        code, out = self.run_hook("rm -rf /")
+        self.assertEqual(code, 0)
+        answer = json.loads(out)["hookSpecificOutput"]
+        self.assertEqual(answer["hookEventName"], "PreToolUse")
+        self.assertEqual(answer["permissionDecision"], "deny")
+        self.assertTrue(answer["permissionDecisionReason"])
+
+    def test_ask_prints_nothing(self):
+        for command in ("npm install", "ls > out.txt", ""):
+            with self.subTest(command=command):
+                self.assertEqual(self.run_hook(command), (0, ""))
+
+    def test_other_tools_print_nothing(self):
+        self.assertEqual(self.run_hook("git status", tool="Write"), (0, ""))
+
+
 class Source(unittest.TestCase):
     def test_no_network_process_or_database_code(self):
         text = SCRIPT.read_text(encoding="utf-8")
@@ -506,10 +547,30 @@ class Source(unittest.TestCase):
     def test_example_config_registers_the_hook(self):
         config = json.loads((HOOK_DIR / "config.example.json").read_text(encoding="utf-8"))
         self.assertIs(config["hooks"]["enabled"], True)
-        entries = config["hooks"]["events"]["PermissionRequest"]
+        entries = config["hooks"]["events"]["PreToolUse"]
         self.assertEqual([entry["matcher"] for entry in entries], ["Bash"])
-        self.assertEqual(entries[0]["hooks"][0]["args"],
-                         ["${ZCODE_PROJECT_DIR}/.zcode/hooks/review_command.py"])
+        run = entries[0]["hooks"][0]
+        self.assertEqual(run["type"], "command")
+        self.assertIn('f="${ZCODE_PROJECT_DIR}/.zcode/hooks/review_command.py"', run["command"])
+        self.assertTrue(run["command"].rstrip().endswith("true"))  # a project without the script passes
+
+    def test_wrapper_runs_the_project_script_only_when_it_exists(self):
+        config = json.loads((HOOK_DIR / "config.example.json").read_text(encoding="utf-8"))
+        wrapper = config["hooks"]["events"]["PreToolUse"][0]["hooks"][0]["command"]
+        payload = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash",
+                              "tool_input": {"command": "git push --force"}})
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "ZCODE_PROJECT_DIR": tmp}
+            bare = subprocess.run(["/bin/sh", "-c", wrapper], input=payload, text=True,
+                                  capture_output=True, env=env)
+            self.assertEqual((bare.returncode, bare.stdout), (0, ""))
+            os.makedirs(os.path.join(tmp, ".zcode", "hooks"))
+            for name in ("review_command.py", "policy.json"):
+                shutil.copy(HOOK_DIR / name, os.path.join(tmp, ".zcode", "hooks", name))
+            armed = subprocess.run(["/bin/sh", "-c", wrapper], input=payload, text=True,
+                                   capture_output=True, env=env)
+        self.assertEqual(armed.returncode, 0, armed.stderr)
+        self.assertEqual(json.loads(armed.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
 
 
 if __name__ == "__main__":

@@ -60,16 +60,22 @@ installed role. A pinned model without a thought level does not start. If
 the project also uses Codex, keep both tool sections in AGENTS.md; each
 applies to its own tool.
 
-Optional permission hook, local rules only: copy `hooks_folder/review_command.py`
-and `hooks_folder/policy.json` into `.zcode/hooks/` and merge
-`hooks_folder/config.example.json` into the project's `.zcode/config.json`
-when the user asks for fewer permission prompts. The example reaches the script
-through `${ZCODE_PROJECT_DIR}`, the project directory, so it does not depend on
-the working directory of the hook process. Read-only commands, git reads,
-the listed test and build tools and the kit's own scripts then run without a
-prompt; clearly dangerous commands are blocked with a message; secrets,
-formatters, other scripts and everything else go to the user. Nothing leaves
-the machine and no model is called. Extend the lists in `policy.json`. The
-hook config is read when ZCode starts: restart it (or reload the host) and
-confirm with `git status` running without a prompt; remove the `hooks` key
-from `.zcode/config.json` to turn it off.
+Optional permission hook, local rules only: when the user asks for fewer
+permission prompts, copy `hooks_folder/review_command.py` and
+`hooks_folder/policy.json` into `.zcode/hooks/` and merge
+`hooks_folder/config.example.json` into the user config `~/.zcode/cli/config.json`
+(a home config: only on the user's request). The registration is per machine and
+reaches each project's script through `${ZCODE_PROJECT_DIR}`, so a project without
+`.zcode/hooks/review_command.py` is unaffected. It uses the `PreToolUse` event:
+allowed and blocked commands then create no permission request at all, while on
+`PermissionRequest` ZCode shows its approval card for every high-risk command
+before asking the hook. A registration in the project's `.zcode/config.json`
+is blocked by ZCode 4.0.0 ("Project hooks are pending workspace trust").
+Read-only commands, git reads, the listed test and build tools and the kit's own
+scripts run without a prompt; clearly dangerous commands are blocked with a
+message; secrets, formatters, other scripts and everything else go to the user.
+Nothing leaves the machine and no model is called. Extend the lists in
+`policy.json`. Hook configuration is read when a session starts: reload the host,
+then confirm that `git status` runs without a prompt and that the ZCode log
+`~/.zcode/cli/log/zcode-<date>.jsonl` has a `hook.run.allowed` entry with source
+`config.PreToolUse.0.0`. Remove the `hooks` key to turn the hook off.

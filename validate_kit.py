@@ -181,8 +181,11 @@ def check_hook():
             except (KeyError, TypeError, re.error) as exc:
                 err(f"hooks_folder/policy.json: bad {group} pattern ({exc})")
     hooks = config.get("hooks", {})
-    if hooks.get("enabled") is not True or not hooks.get("events", {}).get("PermissionRequest"):
-        err("hooks_folder/config.example.json: the hook is not registered for PermissionRequest")
+    entry = (hooks.get("events", {}).get("PreToolUse") or [{}])[0]
+    run = (entry.get("hooks") or [{}])[0] if isinstance(entry, dict) else {}
+    command = run.get("command", "") if isinstance(run, dict) else ""
+    if hooks.get("enabled") is not True or "${ZCODE_PROJECT_DIR}/.zcode/hooks/review_command.py" not in command:
+        err("hooks_folder/config.example.json: the hook is not registered for PreToolUse at user scope")
     for forbidden in ("urllib", "socket", "subprocess", "sqlite3", "http", "requests",
                       "os.system", "eval(", "exec(", "popen", "__import__"):
         if forbidden in text:

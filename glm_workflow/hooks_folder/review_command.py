@@ -384,11 +384,20 @@ def load_policy():
     return data if isinstance(data, dict) else {}
 
 
-def answer(behavior, message=None):
-    decision = {"behavior": behavior}
-    if message:
-        decision["message"] = message
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": decision}}))
+def answer(event, behavior, message=None):
+    """Print the verdict in the shape of the event; ZCode validates the shape strictly."""
+    output = {"hookEventName": event}
+    if event == "PreToolUse":
+        # decided before any permission request: allow skips the prompt, deny blocks the tool
+        output["permissionDecision"] = behavior
+        if message:
+            output["permissionDecisionReason"] = message
+    else:
+        decision = {"behavior": behavior}
+        if message:
+            decision["message"] = message
+        output["decision"] = decision
+    print(json.dumps({"hookSpecificOutput": output}))
 
 
 def main():
@@ -396,18 +405,19 @@ def main():
         data = json.loads(sys.stdin.read())
         if not isinstance(data, dict):
             return 0
-        if data.get("hook_event_name") != "PermissionRequest" or data.get("tool_name") != "Bash":
+        event = data.get("hook_event_name")
+        if event not in ("PermissionRequest", "PreToolUse") or data.get("tool_name") != "Bash":
             return 0
         tool_input = data.get("tool_input")
         if not isinstance(tool_input, dict):
             return 0
         verdict, reason = decide_with_reason(tool_input.get("command") or tool_input.get("cmd"), load_policy())
+        if verdict == ALLOW:
+            answer(event, "allow")
+        elif verdict == DENY:
+            answer(event, "deny", reason)
     except Exception:  # any failure leaves the decision to the human
         return 0
-    if verdict == ALLOW:
-        answer("allow")
-    elif verdict == DENY:
-        answer("deny", reason)
     return 0
 
 

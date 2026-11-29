@@ -39,7 +39,9 @@ Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not pr
   the security CI template know `.zcode`. ZCode loads `.zcode/agents/` and
   `.zcode/skills/` when a session starts or is resumed; a running session may
   keep what it loaded, so the readme and SWARM.md tell the installer to start a
-  new session after a role change.
+  new session after a role change. INSTALL.md and the readme also tell the
+  installer to ask at installation which model the workers (delegation) should
+  run on, because the roles ship without a model.
 
 - The Codex adapter delegates substantive work to native subagents by default.
   It prefers `gpt-6-luna` for suitable slices and keeps orchestration and final

@@ -52,8 +52,9 @@ ZCode loads `.zcode/agents/` and `.zcode/skills/` when a session starts or
 is resumed. A running session may keep what it loaded, so a role or skill
 added or changed later can stay invisible to its next turn: start a new
 session (or reload the host) and confirm it with one worker start. The
-roles ship without a `model:` line and inherit the session model; to run
-the workers on a smaller model than the head, add `model:
+roles ship without a `model:` line and inherit the session model. Ask the
+user at installation which model the workers should run on (delegation);
+to pin it, add `model:
 <provider>/<model-id>` (the value the ZCode model picker shows) and
 `thoughtLevel: <level>` (one the picker offers for that model) to each
 installed role. A pinned model without a thought level does not start. If

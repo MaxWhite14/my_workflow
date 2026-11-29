@@ -115,6 +115,8 @@ class SyncGeneration(unittest.TestCase):
                 self.assertIn("## Plan first", (self.root / tool / entry).read_text())
         self.assertIn("## Plan, approval and checkpoints",
                       (self.root / "glm_workflow/common/WORKFLOW.md").read_text())
+        self.assertIn("3. Stage summary.", (self.root / "glm_workflow/common/WORKFLOW.md").read_text())
+        self.assertIn("do not act on findings", (self.root / "glm_workflow/AGENTS.md").read_text())
         self.assertNotIn("Do not seek approval per stage",
                          (self.root / "glm_workflow/common/WORK.md").read_text())
         self.assertNotIn("without a plan approval round",

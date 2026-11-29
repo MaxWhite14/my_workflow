@@ -72,8 +72,10 @@ def expected_files(root=ROOT):
             "Use `DEFINITION_OF_DONE.md` for completion; do not print its checklist.\n"
             "\n## Plan first\n\n"
             "Before a task above one step, show a short plan and wait for the user's\n"
-            "approval. Then work in stages: ask before each next one and at any doubt\n"
-            "or fork that could grow into a long investigation. Details:\n"
+            "approval. Then work one stage at a time: do not act on findings made on\n"
+            "the way; at the end of the stage report what is done, the findings with a\n"
+            "proposal for each, your questions, and ask before the next stage. Stop at\n"
+            "once only when the direction changes. Details:\n"
             "`.agent-workflow/WORKFLOW.md`, \"Plan, approval and checkpoints\".\n"
         )
         if tool == "claude":

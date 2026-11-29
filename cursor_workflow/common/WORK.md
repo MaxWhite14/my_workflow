@@ -22,8 +22,10 @@ and docstrings; the core rules there still apply.
   host's progress-update requirements. Keep detailed evidence in task memory.
 - Make safe, reversible assumptions for details inside an approved plan and do not
   seek approval for them. Where `WORKFLOW.md` (Plan, approval and checkpoints)
-  calls for it, before the first change, between stages and at any fork, stop
-  and ask. While waiting for an answer, do only work that lies inside the
+  calls for it, before the first change, between stages and at any change of
+  direction, stop and ask. A finding made during a stage is not acted on: it goes
+  into the stage summary with a proposal, unless the stage cannot be finished
+  without it. While waiting for an answer, do only work that lies inside the
   approved stage.
 - Record the initial dirty state; "no unrelated changes" means no unrelated edits
   by you, not that the entire worktree is clean.

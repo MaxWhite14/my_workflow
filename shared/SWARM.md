@@ -158,8 +158,11 @@ two workers are resolved by the head on evidence, never merged blindly.
   `injectAgentsMd: false`. Workers run in the background and report by
   notification: never predict a pending result. There is no worktree isolation:
   two builders never share a file in one round. A redo continues the same worker
-  through SendMessage. ZCode reads `.zcode/agents/` when a session starts and
-  again when a new turn begins, not while a turn is running.
+  through SendMessage. ZCode loads `.zcode/agents/` when a session starts or is
+  resumed; a session that is already running may keep the roles it loaded, so a
+  role added or changed later can stay invisible to its next turn. After such a
+  change start a new session (or reload the host) and confirm it with one
+  worker start.
 - Delegation disabled, unavailable or not authorized: apply the same decomposition
   sequentially in the head. Write each brief and done-when check into the task file,
   execute one slice at a time, evaluate and integrate it before the next. Never claim

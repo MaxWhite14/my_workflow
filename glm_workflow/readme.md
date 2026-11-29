@@ -48,11 +48,13 @@ specialist roles from SWARM.md with restricted tools. A role file is Markdown:
 its frontmatter names the role, its description, its tools and
 `injectAgentsMd: false`; its body is the role's whole instruction. Workers get
 no project AGENTS.md, so every brief carries the conventions the worker needs.
-ZCode reads `.zcode/agents/` and `.zcode/skills/` when a session starts and
-again when a new turn begins, so a new or changed role applies to workers
-started in a later turn. The roles ship without a `model:` line and inherit
-the session model; to run the workers on a smaller model than the head, add
-`model: <provider>/<model-id>` (the value the ZCode model picker shows) and
+ZCode loads `.zcode/agents/` and `.zcode/skills/` when a session starts or
+is resumed. A running session may keep what it loaded, so a role or skill
+added or changed later can stay invisible to its next turn: start a new
+session (or reload the host) and confirm it with one worker start. The
+roles ship without a `model:` line and inherit the session model; to run
+the workers on a smaller model than the head, add `model:
+<provider>/<model-id>` (the value the ZCode model picker shows) and
 `thoughtLevel: <level>` (one the picker offers for that model) to each
 installed role. A pinned model without a thought level does not start. If
 the project also uses Codex, keep both tool sections in AGENTS.md; each

@@ -1,8 +1,9 @@
 # ZCode agents
 
 Source of the worker roles. Copy `*.md` from this folder (not this README) into
-`.zcode/agents/` of the target project; ZCode reads that folder when a session
-starts and again when a new turn begins.
+`.zcode/agents/` of the target project. ZCode loads that folder when a session
+starts or is resumed; a session that is already running may keep the roles it
+loaded, so start a new session after adding or changing a role.
 
 Every file carries the worker contract from `.agent-workflow/SWARM.md`: a worker,
 not the owner; one brief; report scope conflicts and stop conditions instead of

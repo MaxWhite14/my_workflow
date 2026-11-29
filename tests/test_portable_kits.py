@@ -96,6 +96,10 @@ class SyncGeneration(unittest.TestCase):
         self.assertIn("`skills_folder/` -> `.zcode/skills/`", readme)
         self.assertIn("`scripts_folder/` -> `.zcode/scripts/`", readme)
         self.assertIn("`agents_folder/*.md` (not its `README.md`) into\n`.zcode/agents/`", readme)
+        # A running session may keep what it loaded: no promise of a per-turn reload.
+        self.assertIn("running session may keep what it loaded", readme)
+        self.assertNotIn("when a new turn begins", readme + agents)
+        self.assertNotIn("when a new turn begins", (base / "common/SWARM.md").read_text())
         self.assertTrue((base / "scripts_folder/secret_scan.py").is_file())
         self.assertTrue((base / "common/WORKFLOW.md").is_file())
         # The other adapters keep their own instruction text.

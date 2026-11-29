@@ -11,7 +11,10 @@ Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not pr
   workers inherit the session model until `model:` and `thoughtLevel:` are
   added. `validate_kit.py` checks the roles; SWARM.md, INSTALL.md,
   VERIFICATION.md, SKILL_ROUTING.md, the skill catalog, the pre-commit hook and
-  the security CI template know `.zcode`.
+  the security CI template know `.zcode`. ZCode loads `.zcode/agents/` and
+  `.zcode/skills/` when a session starts or is resumed; a running session may
+  keep what it loaded, so the readme and SWARM.md tell the installer to start a
+  new session after a role change.
 
 - The Codex adapter delegates substantive work to native subagents by default.
   It prefers `gpt-6-luna` for suitable slices and keeps orchestration and final

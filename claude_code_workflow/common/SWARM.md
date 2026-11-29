@@ -33,6 +33,8 @@ Worker kinds are defined by the deliverable, not by a job title:
 Keep in the head: understanding the request, deciding scope and acceptance criteria,
 the decomposition itself, decisions needing the user, resolving conflicts between
 workers, integration, verification of the integrated state, memory, the final answer.
+The decomposition is shown to the user as the plan and starts only after approval
+(`WORKFLOW.md`, Plan, approval and checkpoints).
 
 Hand out: exploration beyond a few known files, each independent implementation
 slice, running checks, independent review of the integrated diff, parallel research.
@@ -123,7 +125,8 @@ A worker report is a claim, not evidence. For each result the head checks:
 
 Verdicts: accept, accept with head fixes, redo, reject. A redo names the specific
 defect; it does not resend the whole task. After two failed rounds on one slice the
-head changes the decomposition or does the slice itself. Conflicting results from
+head stops, reports the evidence and asks the user with a revised plan; doing the
+slice itself is one of the options offered. Conflicting results from
 two workers are resolved by the head on evidence, never merged blindly.
 
 ## Integrate

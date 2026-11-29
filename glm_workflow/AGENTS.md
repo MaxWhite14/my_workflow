@@ -13,6 +13,13 @@ Use the model rules and exceptions in `.agent-workflow/SWARM.md` when delegating
 When delegation is unavailable or disallowed, work sequentially.
 Use `DEFINITION_OF_DONE.md` for completion; do not print its checklist.
 
+## Plan first
+
+Before a task above one step, show a short plan and wait for the user's
+approval. Then work in stages: ask before each next one and at any doubt
+or fork that could grow into a long investigation. Details:
+`.agent-workflow/WORKFLOW.md`, "Plan, approval and checkpoints".
+
 ## Delegation in ZCode
 
 This section is for ZCode sessions; other tools follow their own adapter.

@@ -105,6 +105,21 @@ class SyncGeneration(unittest.TestCase):
         # The other adapters keep their own instruction text.
         self.assertIn("## Delegation by default", (self.root / "codex_workflow/AGENTS.md").read_text())
 
+    def test_instructions_carry_plan_first_and_agreement_has_checkpoints(self):
+        syncer.sync(self.root, check=False)
+        entries = (("codex_workflow", "AGENTS.md"), ("glm_workflow", "AGENTS.md"),
+                   ("claude_code_workflow", "CLAUDE.md"),
+                   ("cursor_workflow", "rules_folder/00-global.mdc"))
+        for tool, entry in entries:
+            with self.subTest(entry=entry):
+                self.assertIn("## Plan first", (self.root / tool / entry).read_text())
+        self.assertIn("## Plan, approval and checkpoints",
+                      (self.root / "glm_workflow/common/WORKFLOW.md").read_text())
+        self.assertNotIn("Do not seek approval per stage",
+                         (self.root / "glm_workflow/common/WORK.md").read_text())
+        self.assertNotIn("without a plan approval round",
+                         (self.root / "glm_workflow/skills_folder/task-loop/SKILL.md").read_text())
+
     def test_skips_editor_and_scratch_files(self):
         scratch = ("x.md.swp", "x.md~", ".#x.md", "x.md.orig", "x.md.rej", ".DS_Store", "x.pyc")
         for name in scratch:

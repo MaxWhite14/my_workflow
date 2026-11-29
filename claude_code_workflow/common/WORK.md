@@ -20,8 +20,11 @@ and docstrings; the core rules there still apply.
   logs, and unsolicited PR/commit prose.
 - During long work report meaningful findings or blockers briefly; respect the
   host's progress-update requirements. Keep detailed evidence in task memory.
-- Make safe, reversible assumptions. Continue independent authorized work while
-  waiting for an answer. Do not seek approval per stage.
+- Make safe, reversible assumptions for details inside an approved plan and do not
+  seek approval for them. Where `WORKFLOW.md` (Plan, approval and checkpoints)
+  calls for it, before the first change, between stages and at any fork, stop
+  and ask. While waiting for an answer, do only work that lies inside the
+  approved stage.
 - Record the initial dirty state; "no unrelated changes" means no unrelated edits
   by you, not that the entire worktree is clean.
 - Complete the requested scope. Split large work into verifiable slices without

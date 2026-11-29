@@ -70,6 +70,11 @@ def expected_files(root=ROOT):
             "Use the model rules and exceptions in `.agent-workflow/SWARM.md` when delegating.\n"
             "When delegation is unavailable or disallowed, work sequentially.\n"
             "Use `DEFINITION_OF_DONE.md` for completion; do not print its checklist.\n"
+            "\n## Plan first\n\n"
+            "Before a task above one step, show a short plan and wait for the user's\n"
+            "approval. Then work in stages: ask before each next one and at any doubt\n"
+            "or fork that could grow into a long investigation. Details:\n"
+            "`.agent-workflow/WORKFLOW.md`, \"Plan, approval and checkpoints\".\n"
         )
         if tool == "claude":
             files[base / "CLAUDE.md"] = (adapter + "\n@.agent-workflow/WORKFLOW.md\n").encode()

@@ -4,6 +4,14 @@ Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not pr
 
 ## Unreleased
 
+- Plan, approval and checkpoints. A task above one step starts with a short plan
+  and the user's approval; the work then runs in stages with a stop and a
+  question after each one (finished work, hypothesis, variant), no stage longer
+  than about 10 minutes or 15 tool calls, and any doubt or fork that could grow
+  into a long investigation stops the work for a question before the updated
+  plan. The instruction files of all four tools carry a "Plan first" section;
+  WORK.md, the task-loop and swarm skills and INSTALL.md follow it.
+
 - New bundle `glm_workflow/` for ZCode: AGENTS.md, skills in `.zcode/skills/`,
   scripts in `.zcode/scripts/` and twelve worker roles in
   `glm_workflow/agents_folder/` (`scout`, `developer`, `checker` and the

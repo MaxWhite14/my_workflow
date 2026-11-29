@@ -152,6 +152,14 @@ two workers are resolved by the head on evidence, never merged blindly.
   permitted small model fits. Otherwise continue sequentially and report the fallback
   if delegation was requested. See the [Codex subagents guide](https://learn.chatgpt.com/docs/agent-configuration/subagents).
 - Cursor: subagents or background agents when enabled for the project.
+- ZCode: start a worker with the Agent tool (`subagent_type` is the role name,
+  `prompt` is the brief); roles live in `.zcode/agents/` as Markdown files whose
+  flat frontmatter names the role, its description, its tools and
+  `injectAgentsMd: false`. Workers run in the background and report by
+  notification: never predict a pending result. There is no worktree isolation:
+  two builders never share a file in one round. A redo continues the same worker
+  through SendMessage. ZCode reads `.zcode/agents/` when a session starts and
+  again when a new turn begins, not while a turn is running.
 - Delegation disabled, unavailable or not authorized: apply the same decomposition
   sequentially in the head. Write each brief and done-when check into the task file,
   execute one slice at a time, evaluate and integrate it before the next. Never claim

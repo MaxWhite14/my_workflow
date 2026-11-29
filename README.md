@@ -1,7 +1,7 @@
 # AI Dev Workflow Kit
 
-Общие инструкции для Codex, Claude Code и Cursor: проверяемые критерии готовности,
-минимально достаточные проверки, память между сессиями и краткие ответы.
+Общие инструкции для Codex, Claude Code, Cursor и ZCode: проверяемые критерии
+готовности, минимально достаточные проверки, память между сессиями и краткие ответы.
 
 ## Установка
 Перенеси этот kit (или один комплект) в проект и скажи агенту:
@@ -14,10 +14,11 @@
 - [Codex](codex_workflow/readme.md): AGENTS.md, навыки в .agents/skills/.
 - [Claude Code](claude_code_workflow/readme.md): CLAUDE.md, навыки в .claude/skills/.
 - [Cursor](cursor_workflow/readme.md): .cursor/rules/, навыки в .cursor/skills/.
+- [ZCode](glm_workflow/readme.md): AGENTS.md, роли в .zcode/agents/, навыки в .zcode/skills/.
 
 Каждый комплект самодостаточен: можно скопировать только его папку.
 common/ устанавливается в .agent-workflow/. Обычные запросы тоже подчиняются правилам.
-Для Codex явный вызов навыка — $develop, $task-loop и т. д.; в Claude/Cursor — /develop, /task-loop.
+Для Codex явный вызов навыка — $develop, $task-loop и т. д.; в Claude/Cursor/ZCode — /develop, /task-loop.
 project-context создаёт контекст проекта; имена навыков не пересекаются со встроенными
 командами Claude Code (/loop, /help, /security-review).
 
@@ -35,6 +36,11 @@ scout собирает факты, builder реализует один срез,
 модель доступна. Основная сессия координирует работу и проверяет итог. Правила
 и ограничения клиента действуют при каждом запуске. Навык swarm показывает
 разбивку и итоги.
+
+В ZCode воркеры — роли из `.zcode/agents/` (`scout`, `developer`, `checker`
+и специалисты). Головная сессия работает на сильной модели и решает, воркеры
+исполняют по одному куску. Роли наследуют модель сессии, пока в них не вписаны
+строки `model:` и `thoughtLevel:`.
 
 ## Что изменилось
 - [Общее соглашение](shared/WORKFLOW.md) — единственный источник правил.

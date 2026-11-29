@@ -33,7 +33,7 @@ class MutatedKit(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        for name in ("claude_code_workflow", "cursor_workflow", "codex_workflow", "shared"):
+        for name in ("claude_code_workflow", "cursor_workflow", "codex_workflow", "glm_workflow", "shared"):
             shutil.copytree(KIT_ROOT / name, self.root / name,
                             ignore=shutil.ignore_patterns(".DS_Store", "__pycache__"))
         for name in ("VERSION", "CHANGELOG.md", "LICENSE", "README.md", "INSTALL.md", "sync_kit.py", "SCENARIOS.md"):
@@ -50,6 +50,7 @@ class MutatedKit(unittest.TestCase):
             "claude": self.root / "claude_code_workflow",
             "cursor": self.root / "cursor_workflow",
             "codex": self.root / "codex_workflow",
+            "zcode": self.root / "glm_workflow",
         }
 
     def tearDown(self):
@@ -162,6 +163,48 @@ class MutatedKit(unittest.TestCase):
         code, out = run_validator()
         self.assertEqual(code, 1)
         self.assertIn("99-bad.mdc: missing frontmatter", out)
+
+    def role(self, name="scout"):
+        """Return the path of a ZCode role file in the copy."""
+        return vk.SETS["zcode"] / "agents_folder" / f"{name}.md"
+
+    def test_detects_zcode_role_with_agent_tool(self):
+        path = self.role()
+        path.write_text(path.read_text().replace("tools: Read,", "tools: Read, Agent,", 1))
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("scout.md: tools must be listed and must not include Agent", out)
+
+    def test_detects_zcode_role_with_injected_instructions_or_wrong_name(self):
+        text = self.role().read_text()
+        self.role().write_text(text.replace("injectAgentsMd: false", "injectAgentsMd: true", 1))
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("scout.md: injectAgentsMd must be false", out)
+        self.role("other").write_text(text)
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("other.md: name must equal the file name", out)
+
+    def test_rejects_account_model_in_zcode_roles(self):
+        for line in ("model: account:plan/model", "thoughtLevel: high"):
+            with self.subTest(line=line):
+                path = self.role()
+                original = path.read_text()
+                path.write_text(original.replace("tools:", line + "\ntools:", 1))
+                code, out = run_validator()
+                self.assertEqual(code, 1)
+                self.assertIn("scout.md: model and thoughtLevel do not belong in the kit", out)
+                path.write_text(original)
+
+    def test_detects_missing_zcode_role_and_instruction_drift(self):
+        self.role("developer").unlink()
+        agents = vk.SETS["zcode"] / "AGENTS.md"
+        agents.write_text(agents.read_text() + "local change\n")
+        code, out = run_validator()
+        self.assertEqual(code, 1)
+        self.assertIn("missing kit file: glm_workflow/agents_folder/developer.md", out)
+        self.assertIn("generated content drift: glm_workflow/AGENTS.md", out)
 
     def test_rejects_folded_description(self):
         path = self.skill_file()

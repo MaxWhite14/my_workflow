@@ -64,7 +64,7 @@ checks for a code or config change; the core rules there still apply.
   changes; dependency audits when manifests/locks change or an audit is due.
   The check runner and skill catalog live in `.agent-workflow/scripts/`; security
   scripts live in the active tool's scripts directory (`.claude/scripts/`,
-  `.codex/scripts/` or `.cursor/scripts/`). Run them with `python3 -B`.
+  `.codex/scripts/`, `.cursor/scripts/` or `.zcode/scripts/`). Run them with `python3 -B`.
 - Unresolved critical/high security issues, failing required checks, and unverified
   mandatory criteria block done (statuses per `DEFINITION_OF_DONE.md`).
   Documented failure is still a failure.

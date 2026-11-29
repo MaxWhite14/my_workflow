@@ -26,7 +26,8 @@ host limits in `.agent-workflow/SWARM.md`.
 
 This project develops the workflow kit and also uses its Codex installation.
 Edit shared/ for common policies and skills, sync_kit.py for generated adapters,
-and claude_code_workflow/scripts_folder/ for shared security scripts.
+claude_code_workflow/scripts_folder/ for shared security scripts, and
+glm_workflow/agents_folder/ for the ZCode worker roles.
 Run `python3 -B sync_kit.py --write` after canonical changes, then refresh the
 installed copies using INSTALL.md, preserving this section and checks.json.
 Run `python3 -B .agent-workflow/scripts/run_checks.py` for the local required set.

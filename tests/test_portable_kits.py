@@ -13,7 +13,7 @@ syncer = load_module(KIT_ROOT / "sync_kit.py", "portable_sync")
 
 class PortableKits(unittest.TestCase):
     def test_each_standalone_kit_has_working_runner_and_instruction_targets(self):
-        for name in ("codex_workflow", "claude_code_workflow", "cursor_workflow"):
+        for name in ("codex_workflow", "claude_code_workflow", "cursor_workflow", "glm_workflow"):
             with self.subTest(kit=name), tempfile.TemporaryDirectory() as tmp:
                 project = Path(tmp)
                 source = KIT_ROOT / name
@@ -85,6 +85,22 @@ class SyncGeneration(unittest.TestCase):
         self.assertIn("allow_implicit_invocation: true", yaml.read_text())
         self.assertFalse((self.root / "claude_code_workflow/skills_folder" / self.skill / "agents").exists())
 
+    def test_generates_zcode_instruction_readme_and_scripts(self):
+        syncer.sync(self.root, check=False)
+        base = self.root / "glm_workflow"
+        agents = (base / "AGENTS.md").read_text()
+        self.assertIn("## Delegation in ZCode", agents)
+        self.assertIn("`.zcode/agents/`", agents)
+        self.assertNotIn("## Delegation by default", agents)
+        readme = (base / "readme.md").read_text()
+        self.assertIn("`skills_folder/` -> `.zcode/skills/`", readme)
+        self.assertIn("`scripts_folder/` -> `.zcode/scripts/`", readme)
+        self.assertIn("`agents_folder/*.md` (not its `README.md`) into\n`.zcode/agents/`", readme)
+        self.assertTrue((base / "scripts_folder/secret_scan.py").is_file())
+        self.assertTrue((base / "common/WORKFLOW.md").is_file())
+        # The other adapters keep their own instruction text.
+        self.assertIn("## Delegation by default", (self.root / "codex_workflow/AGENTS.md").read_text())
+
     def test_skips_editor_and_scratch_files(self):
         scratch = ("x.md.swp", "x.md~", ".#x.md", "x.md.orig", "x.md.rej", ".DS_Store", "x.pyc")
         for name in scratch:
@@ -114,14 +130,14 @@ class SyncGeneration(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("keep\n")
         report = syncer.sync(self.root, check=True)
-        for tool in ("claude_code_workflow", "cursor_workflow", "codex_workflow"):
+        for tool in ("claude_code_workflow", "cursor_workflow", "codex_workflow", "glm_workflow"):
             self.assertIn(f"{tool}/skills_folder/{self.skill}/SKILL.md (orphan)", report)
         self.assertIn(f"codex_workflow/skills_folder/{self.skill}/agents/openai.yaml (orphan)", report)
         self.assertIn("codex_workflow/scripts_folder/old_tool.py (orphan)", report)
         self.assertTrue(stale_script.exists())
         syncer.sync(self.root, check=False)
         self.assertEqual(syncer.sync(self.root, check=True), [])
-        for tool in ("claude_code_workflow", "cursor_workflow", "codex_workflow"):
+        for tool in ("claude_code_workflow", "cursor_workflow", "codex_workflow", "glm_workflow"):
             self.assertFalse((self.root / tool / "skills_folder" / self.skill).exists())
         self.assertFalse(stale_script.exists())
         for path in keep:

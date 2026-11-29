@@ -5,7 +5,12 @@ import fnmatch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-SETS = {"claude": "claude_code_workflow", "cursor": "cursor_workflow", "codex": "codex_workflow"}
+SETS = {
+    "claude": "claude_code_workflow",
+    "cursor": "cursor_workflow",
+    "codex": "codex_workflow",
+    "zcode": "glm_workflow",
+}
 SCRATCH = ("*.swp", "*~", ".#*", "*.orig", "*.rej", ".DS_Store", "*.pyc")
 
 
@@ -78,13 +83,39 @@ def expected_files(root=ROOT):
                 "changes, and verifies the outcome. Follow the model rules, exceptions, and\n"
                 "host limits in `.agent-workflow/SWARM.md`.\n"
             )).encode()
+        elif tool == "zcode":
+            files[base / "AGENTS.md"] = (adapter + (
+                "\n## Delegation in ZCode\n\n"
+                "This section is for ZCode sessions; other tools follow their own adapter.\n"
+                "Delegate substantive work to subagents by default. Split work into small\n"
+                "slices with clear completion checks and run independent slices in parallel.\n"
+                "The main session sets scope, briefs workers, reviews their results, integrates\n"
+                "changes, and verifies the outcome.\n"
+                "The head is the brain and the workers are the hands: the head makes every\n"
+                "decision (what to change, in which files, with which commands, and what a\n"
+                "correct result looks like) and each worker executes one piece. Cut and write\n"
+                "every worker task for the small model: exact paths, the exact change, the exact\n"
+                "commands to run, the expected shape of the result and a done-when check.\n"
+                "The worker roles (`scout`, `developer`, `checker` and the specialists) live in\n"
+                "`.zcode/agents/`; their contract is `.agent-workflow/SWARM.md`. Follow the\n"
+                "model rules, exceptions and host limits there.\n"
+            )).encode()
         else:
             files[base / "rules_folder/00-global.mdc"] = (
                 '---\ndescription: "Shared project workflow"\nalwaysApply: true\n---\n\n' + adapter
             ).encode()
-        skill_dir = {"claude": ".claude/skills", "cursor": ".cursor/skills", "codex": ".agents/skills"}[tool]
-        script_dir = {"claude": ".claude/scripts", "cursor": ".cursor/scripts", "codex": ".codex/scripts"}[tool]
-        entry = {"claude": "CLAUDE.md", "cursor": ".cursor/rules/00-global.mdc", "codex": "AGENTS.md"}[tool]
+        skill_dir = {
+            "claude": ".claude/skills", "cursor": ".cursor/skills",
+            "codex": ".agents/skills", "zcode": ".zcode/skills",
+        }[tool]
+        script_dir = {
+            "claude": ".claude/scripts", "cursor": ".cursor/scripts",
+            "codex": ".codex/scripts", "zcode": ".zcode/scripts",
+        }[tool]
+        entry = {
+            "claude": "CLAUDE.md", "cursor": ".cursor/rules/00-global.mdc",
+            "codex": "AGENTS.md", "zcode": "AGENTS.md",
+        }[tool]
         source_entry = "rules_folder/00-global.mdc" if tool == "cursor" else entry
         install = f'''# Installation: {tool}
 
@@ -143,6 +174,24 @@ limited and they do not enforce application tests or prove semantic correctness.
                 "\nThe Codex adapter delegates substantive tasks by default under the host rules\n"
                 "in SWARM.md. It prefers `gpt-6-luna` for bounded slices when available and\n"
                 "suitable. The main session coordinates work and verifies the result.\n"
+            )
+        if tool == "zcode":
+            install += (
+                "\nCopy the role files `agents_folder/*.md` (not its `README.md`) into\n"
+                "`.zcode/agents/` to give the head the scout/developer/checker workers and the\n"
+                "specialist roles from SWARM.md with restricted tools. A role file is Markdown:\n"
+                "its frontmatter names the role, its description, its tools and\n"
+                "`injectAgentsMd: false`; its body is the role's whole instruction. Workers get\n"
+                "no project AGENTS.md, so every brief carries the conventions the worker needs.\n"
+                "ZCode reads `.zcode/agents/` and `.zcode/skills/` when a session starts and\n"
+                "again when a new turn begins, so a new or changed role applies to workers\n"
+                "started in a later turn. The roles ship without a `model:` line and inherit\n"
+                "the session model; to run the workers on a smaller model than the head, add\n"
+                "`model: <provider>/<model-id>` (the value the ZCode model picker shows) and\n"
+                "`thoughtLevel: <level>` (one the picker offers for that model) to each\n"
+                "installed role. A pinned model without a thought level does not start. If\n"
+                "the project also uses Codex, keep both tool sections in AGENTS.md; each\n"
+                "applies to its own tool.\n"
             )
         files[base / "readme.md"] = install.encode()
         files[base / "PROMPT_TO_INSTALL.md"] = (

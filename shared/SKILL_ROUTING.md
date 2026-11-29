@@ -51,8 +51,9 @@ A skill from skills.sh, GitHub or a marketplace is third-party code with agent
 privileges. Install one only on the user's request or with authorization for it.
 - Vet before install and after every update: run
   `python3 -B <scripts>/vet_skill.py <skill-or-repo-dir>` on a local copy, where
-  `<scripts>` is `.claude/scripts`, `.codex/scripts` or `.cursor/scripts`, and read
-  SKILL.md plus every script it would run. High findings (hooks, pipe-to-shell,
+  `<scripts>` is `.claude/scripts`, `.codex/scripts`, `.cursor/scripts` or
+  `.zcode/scripts`, and read SKILL.md plus every script it would run. High
+  findings (hooks, pipe-to-shell,
   native binaries, instruction-injection text, credential paths) need a user
   decision; medium findings (network calls, runtime installs, telemetry, broad
   allowed-tools, `!` command lines, symlinks, unreadable or oversized files) are

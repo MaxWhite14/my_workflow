@@ -140,8 +140,8 @@ def roots_for(project, home, codex_home=None):
                 levels.append(levels[-1].parent)
             break
     for base in levels:
-        roots.extend(base / name / "skills" for name in (".agents", ".claude", ".cursor", ".codex"))
-    roots.extend(home / name / "skills" for name in (".agents", ".claude", ".cursor"))
+        roots.extend(base / name / "skills" for name in (".zcode", ".agents", ".claude", ".cursor", ".codex"))
+    roots.extend(home / name / "skills" for name in (".zcode", ".agents", ".claude", ".cursor"))
     roots.append((codex_home or home / ".codex") / "skills")
     return roots
 

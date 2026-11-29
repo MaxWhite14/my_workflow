@@ -168,6 +168,14 @@ class Catalog(unittest.TestCase):
         self.assertIn(custom / "skills", roots)
         self.assertNotIn(self.root / ".agents/skills", roots)
 
+    def test_zcode_roots_of_project_and_home_are_scanned(self):
+        project = self.root / "repo"
+        project.mkdir()
+        home = self.root / "home"
+        roots = catalog.roots_for(project, home, self.root / "codex")
+        self.assertIn(project / ".zcode/skills", roots)
+        self.assertIn(home / ".zcode/skills", roots)
+
     def test_cli_query_does_not_search_bodies(self):
         self.skill("home/.claude/skills/example", description='"Проверка backend"')
         with patch.object(catalog.Path, "home", return_value=self.root / "home"):

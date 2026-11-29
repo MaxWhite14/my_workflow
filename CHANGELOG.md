@@ -4,6 +4,15 @@ Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not pr
 
 ## Unreleased
 
+- New bundle `glm_workflow/` for ZCode: AGENTS.md, skills in `.zcode/skills/`,
+  scripts in `.zcode/scripts/` and twelve worker roles in
+  `glm_workflow/agents_folder/` (`scout`, `developer`, `checker` and the
+  specialists) installed to `.zcode/agents/`. The roles ship without a model:
+  workers inherit the session model until `model:` and `thoughtLevel:` are
+  added. `validate_kit.py` checks the roles; SWARM.md, INSTALL.md,
+  VERIFICATION.md, SKILL_ROUTING.md, the skill catalog, the pre-commit hook and
+  the security CI template know `.zcode`.
+
 - The Codex adapter delegates substantive work to native subagents by default.
   It prefers `gpt-6-luna` for suitable slices and keeps orchestration and final
   verification in the main session. Host limits and the existing exceptions apply.

@@ -51,6 +51,7 @@ jobs:
           if   [ -f .claude/scripts/dependency_audit.py ]; then python3 .claude/scripts/dependency_audit.py --strict;
           elif [ -f .cursor/scripts/dependency_audit.py ]; then python3 .cursor/scripts/dependency_audit.py --strict;
           elif [ -f .codex/scripts/dependency_audit.py ]; then python3 .codex/scripts/dependency_audit.py --strict;
+          elif [ -f .zcode/scripts/dependency_audit.py ]; then python3 .zcode/scripts/dependency_audit.py --strict;
           else echo "dependency_audit.py not found — adjust this path"; exit 1; fi
 
   sast:

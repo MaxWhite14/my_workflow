@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check metadata, references and generated parity across all three kits."""
+"""Check metadata, references and generated parity across all kits."""
 import importlib.util
 import json
 import re
@@ -9,14 +9,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SETS = {name: ROOT / folder for name, folder in (
     ("claude", "claude_code_workflow"), ("cursor", "cursor_workflow"),
-    ("codex", "codex_workflow"))}
+    ("codex", "codex_workflow"), ("zcode", "glm_workflow"))}
 REQUIRED_FILES = (
     "VERSION", "CHANGELOG.md", "LICENSE", "README.md", "sync_kit.py",
     "shared/WORKFLOW.md", "shared/DEFINITION_OF_DONE.md", "shared/QUALITY.md",
     "shared/scripts/run_checks.py", "shared/SKILL_ROUTING.md",
     "shared/profiles/ml-backend.md", "shared/profiles/frontend.md",
     "shared/templates/DESIGN.md", "shared/scripts/skill_catalog.py",
-    "shared/SWARM.md", "shared/WORK.md", "shared/VERIFICATION.md", "shared/MEMORY.md")
+    "shared/SWARM.md", "shared/WORK.md", "shared/VERIFICATION.md", "shared/MEMORY.md",
+    "glm_workflow/agents_folder/scout.md", "glm_workflow/agents_folder/developer.md",
+    "glm_workflow/agents_folder/checker.md")
 # Paths a project creates itself; references to them have no kit source.
 LOCAL_REFS = {"checks.json"}
 MAX_DESCRIPTION = 400
@@ -135,6 +137,32 @@ def check_links(path):
             err(f"{path}: broken local reference {target}")
 
 
+def check_roles(base):
+    """Check each ZCode role: ZCode loads it only from a valid flat frontmatter."""
+    for path in sorted((base / "agents_folder").glob("*.md")):
+        if path.name == "README.md":
+            continue
+        match = re.match(r"^---\n(.*?)\n---\n", path.read_text(encoding="utf-8"), re.S)
+        if not match:
+            err(f"{path}: missing frontmatter")
+            continue
+        fields = dict(re.findall(r"^(name|description|tools|injectAgentsMd):[ \t]*(.*)$",
+                                 match[1], re.M))
+        if fields.get("name") != path.stem:
+            err(f"{path}: name must equal the file name")
+        plain = fields.get("description", "").strip().strip("\"'")
+        if not plain or plain[0] in "[{>|":
+            err(f"{path}: description must be plain text on one line")
+        tools = [tool.strip() for tool in fields.get("tools", "").split(",") if tool.strip()]
+        if not tools or "Agent" in tools:
+            err(f"{path}: tools must be listed and must not include Agent")
+        if fields.get("injectAgentsMd") != "false":
+            err(f"{path}: injectAgentsMd must be false")
+        # Both keys depend on the account; a project adds them to its installed roles.
+        if re.search(r"^(model|thoughtLevel):", match[1], re.M):
+            err(f"{path}: model and thoughtLevel do not belong in the kit")
+
+
 def main():
     """Run every check, print errors and return a process exit code."""
     errors.clear()
@@ -153,6 +181,8 @@ def main():
     canonical = skill_names(ROOT / "shared")
     check_descriptions(ROOT / "shared")
     check_version()
+    if SETS["zcode"].is_dir():
+        check_roles(SETS["zcode"])
     for name, base in SETS.items():
         if not base.is_dir():
             err(f"missing set: {name}")

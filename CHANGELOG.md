@@ -4,6 +4,12 @@ Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not pr
 
 ## Unreleased
 
+- Parallel developers in the OpenCode coordinator. `glm-coordinator.md` now cuts a
+  stage into slices with disjoint file sets and launches one developer per slice in
+  the same turn, next to the independent read-only tasks; two developers never edit
+  the same file in a round because child sessions share one worktree. The README
+  says the same.
+
 - OpenCode launcher permissions. Every role in `opencode_workflow/run.py` now runs
   shell commands without a prompt, may edit files and may work outside the project;
   `flash-scout` stays read-only and `.env`/`.git` stay closed. Approval is kept for

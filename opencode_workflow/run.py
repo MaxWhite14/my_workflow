@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Run the Astra and GLM workflow in OpenCode."""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+
+KIT = Path(__file__).resolve().parent
+PLANNER = "astra-planner"
+COORDINATOR = "glm-coordinator"
+WORKERS = ("flash-scout", "flash-developer", "flash-checker")
+MODEL_ID = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+")
+PROTECTED = ("*.env", "*.env.*", "**/.env", "**/.env.*", "**/.git/**", ".git", ".git/**")
+
+
+def agent(name, mode, model, *, children=(), shell="deny", edits=False):
+    """Assign a model, instructions and permissions to one OpenCode role."""
+    edit_policy = {"*": "allow" if edits else "deny"}
+    edit_policy.update(dict.fromkeys(PROTECTED, "deny"))
+    return {
+        "description": {
+            PLANNER: "Plan the work, delegate execution, and accept or reject the result.",
+            COORDINATOR: "Execute an approved plan through the Flash workers.",
+            "flash-scout": "Return facts with file and line references without editing.",
+            "flash-developer": "Implement one brief in its assigned file set.",
+            "flash-checker": "Run a named check or review an integrated change.",
+        }[name],
+        "mode": mode,
+        "model": model,
+        "prompt": (KIT / "prompts" / f"{name}.md").read_text(encoding="utf-8"),
+        "permission": {
+            "task": {"*": "deny", **dict.fromkeys(children, "allow")},
+            "edit": edit_policy,
+            "read": {"*": "allow", **dict.fromkeys(PROTECTED, "deny")},
+            "external_directory": "deny",
+            "bash": shell,
+        },
+    }
+
+
+def configuration(astra, coordinator, flash, entry):
+    """Configure the exact planner, coordinator and worker hierarchy."""
+    read_only_git = {
+        "*": "deny",
+        **dict.fromkeys(("git status", "git status --short", "git diff", "git diff --stat",
+                         "git diff --check", "git diff --name-only"), "allow"),
+    }
+    return {
+        "default_agent": entry,
+        "subagent_depth": 2,
+        "share": "disabled",
+        "agent": {
+            PLANNER: agent(PLANNER, "primary", astra, children=(COORDINATOR,), shell=read_only_git),
+            COORDINATOR: agent(COORDINATOR, "all", coordinator, children=WORKERS, shell=read_only_git),
+            "flash-scout": agent("flash-scout", "subagent", flash),
+            "flash-developer": agent("flash-developer", "subagent", flash, shell="ask", edits=True),
+            "flash-checker": agent("flash-checker", "subagent", flash, shell="ask"),
+        },
+    }
+
+
+def v2_configuration(config, model):
+    """Translate workflow permissions and depth to the OpenCode 2 schema."""
+    agents = {}
+    for name, source in config["agent"].items():
+        role = {key: source[key] for key in ("description", "mode", "model")}
+        role["system"] = source["prompt"]
+        rules = []
+        for action, policy in source["permission"].items():
+            action = {"task": "subagent", "bash": "shell"}.get(action, action)
+            resources = policy if isinstance(policy, dict) else {"*": policy}
+            rules.extend({"action": action, "resource": resource, "effect": effect}
+                         for resource, effect in resources.items())
+        role["permissions"] = rules
+        agents[name] = role
+    return {
+        "default_agent": config["default_agent"],
+        "model": model,
+        "experimental": {"subagent_depth": config["subagent_depth"]},
+        "share": config["share"],
+        "agents": agents,
+    }
+
+
+def opencode_major(executable):
+    """Read the major version of the actual OpenCode binary on PATH."""
+    result = subprocess.run([executable, "--version"], capture_output=True, text=True, timeout=10, check=True)
+    version = re.search(r"\b(?:v)?(\d+)\.\d+\.\d+\b", result.stdout)
+    if not version or version[1] not in {"1", "2"}:
+        raise ValueError(f"Unsupported OpenCode version: {result.stdout.strip()}")
+    return int(version[1])
+
+
+def main():
+    """Open OpenCode in the selected workspace or print its injected config."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dir", type=Path, default=Path.cwd(), help="Target project or worktree")
+    parser.add_argument("--entry", choices=("astra", "glm"), default="astra")
+    parser.add_argument("--astra-model", default=os.environ.get("ASTRA_MODEL", "openai/gpt-6.2-astra"))
+    parser.add_argument("--glm-model", default=os.environ.get("GLM_MODEL", "zai-coding-plan/glm-5.4"))
+    parser.add_argument("--flash-model", default=os.environ.get("FLASH_MODEL", "zai-coding-plan/glm-5.3-flash"))
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--brief", type=Path, help="Submit a brief in JSON event mode instead of opening the TUI")
+    action.add_argument("--print-config", action="store_true", help="Print the generated configuration and exit")
+    action.add_argument("--debug-agent", choices=(PLANNER, COORDINATOR, *WORKERS))
+    args = parser.parse_args()
+    models = (args.astra_model, args.glm_model, args.flash_model)
+    if not all(MODEL_ID.fullmatch(model) for model in models):
+        parser.error("Model identifiers must use provider/model syntax.")
+    entry = PLANNER if args.entry == "astra" else COORDINATOR
+    if os.environ.get("OPENCODE_CONFIG_CONTENT"):
+        parser.error("Unset the existing OPENCODE_CONFIG_CONTENT before running this workflow.")
+    executable = shutil.which("opencode")
+    if not executable:
+        parser.error("OpenCode is missing from PATH.")
+    try:
+        major = opencode_major(executable)
+        config = configuration(*models, entry)
+        model = config["agent"][entry]["model"]
+        if major == 2:
+            config = v2_configuration(config, model)
+        config = json.dumps(config, ensure_ascii=False)
+        if args.print_config:
+            print(config)
+            return
+        workspace = args.dir.expanduser().resolve(strict=True)
+        if not workspace.is_dir():
+            parser.error("The target workspace must be a directory.")
+        if args.brief:
+            brief = args.brief.expanduser().read_text(encoding="utf-8").strip()
+            if not brief:
+                parser.error("The brief is empty.")
+            mode_flag = "--standalone" if major == 2 else "--pure"
+            command = [executable, "run", mode_flag, "--agent", entry, "--model", model, "--format", "json", "--", brief]
+        elif args.debug_agent:
+            command = ([executable, "debug", "agents", "--standalone"] if major == 2 else
+                       [executable, "debug", "agent", args.debug_agent, "--pure"])
+        elif major == 2:
+            command = [executable, "--standalone"]
+        else:
+            command = [executable, "--pure", "--agent", entry]
+        os.chdir(workspace)
+        os.execve(executable, command, {**os.environ, "OPENCODE_CONFIG_CONTENT": config})
+    except (OSError, UnicodeError, ValueError, subprocess.SubprocessError) as error:
+        parser.exit(2, f"{parser.prog}: {error}\n")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

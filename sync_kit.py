@@ -82,13 +82,12 @@ def expected_files(root=ROOT):
             files[base / "CLAUDE.md"] = (adapter + "\n@.agent-workflow/WORKFLOW.md\n").encode()
         elif tool == "codex":
             files[base / "AGENTS.md"] = (adapter + (
-                "\n## Delegation by default\n\n"
-                "Delegate substantive work to native Codex subagents by default. Split work\n"
-                "into small slices with clear completion checks and run independent slices\n"
-                "in parallel. Prefer `gpt-6-luna` for slices it can handle when available.\n"
-                "The main session sets scope, briefs workers, reviews their results, integrates\n"
-                "changes, and verifies the outcome. Follow the model rules, exceptions, and\n"
-                "host limits in `.agent-workflow/SWARM.md`.\n"
+                "\n## Автоматическая делегация в GLM-5.4 из Codex\n\n"
+                "При работе в Codex/Astra по умолчанию передавай самостоятельную часть содержательной задачи в GLM-5.4 через MCP-инструмент `zcode_glm.ask_glm` (`mcp__zcode_glm__ask_glm`). Выбери конкретную подзадачу, например поиск причины ошибки, разбор реализации или проверку предлагаемого изменения. Вызывай инструмент без отдельного напоминания пользователя. Простые вопросы и однозначные мелкие правки выполняй напрямую.\n"
+                "\n"
+                "В `project` передавай абсолютный путь к корню проекта, над которым работаешь. В `prompt` укажи цель, нужные файлы, границы работы и ожидаемый результат. Для продолжения той же подзадачи передавай возвращённый `session_id`. Делегируй в пределах полномочий исходной задачи и соблюдай явные указания пользователя. Это правило выбора исполнителя относится к ведущему сеансу Codex; оно не запускает повторную делегацию из GLM.\n"
+                "\n"
+                "Ведущий сеанс проверяет ответ GLM по коду или тестам и отвечает за итог. Если MCP недоступен или вызов отклонён, продолжай доступную работу самостоятельно и сообщи о сбое, если он повлиял на результат.\n"
             )).encode()
         elif tool == "zcode":
             files[base / "AGENTS.md"] = (adapter + (
@@ -178,9 +177,9 @@ limited and they do not enforce application tests or prove semantic correctness.
             )
         if tool == "codex":
             install += (
-                "\nThe Codex adapter delegates substantive tasks by default under the host rules\n"
-                "in SWARM.md. It prefers `gpt-6-luna` for bounded slices when available and\n"
-                "suitable. The main session coordinates work and verifies the result.\n"
+                "\nThe Codex adapter passes a self-contained part of a substantive task to\n"
+                "GLM-5.4 through the `zcode_glm.ask_glm` MCP tool by default, under the host\n"
+                "rules in SWARM.md. The main session checks the answer and owns the result.\n"
             )
         if tool == "zcode":
             install += (

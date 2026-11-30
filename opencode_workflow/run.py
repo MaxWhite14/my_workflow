@@ -17,12 +17,23 @@ COORDINATOR = "glm-coordinator"
 WORKERS = ("flash-scout", "flash-developer", "flash-checker")
 MODEL_ID = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+")
 PROTECTED = ("*.env", "*.env.*", "**/.env", "**/.env.*", "**/.git/**", ".git", ".git/**")
+DANGEROUS = (
+    "rm *", "*/rm *", "rmdir *", "find *-delete*", "find *-exec*rm*", "xargs *rm*",
+    "truncate *", "shred *", "wipefs *", "blkdiscard *", "dd *", "mkfs*", "fdisk *",
+    "parted *", "rsync *--delete*", "chmod *-R *", "chown *-R *", "chgrp *-R *", "sudo *",
+    "git clean *", "git reset *--hard*", "git checkout *--*", "git checkout .", "git restore *",
+    "git stash drop *", "git stash clear*", "git branch *-D *", "git branch *--delete*",
+    "git worktree remove *", "git push *", "git filter-branch *", "git filter-repo *",
+    "shutdown *", "reboot *", "poweroff *", "halt *", "killall *", "pkill *", "crontab -r*",
+    "npm publish *", "cargo publish *", "poetry publish *", "twine upload *",
+    "sh", "bash", "zsh",
+)
+SHELL = {"*": "allow", **dict.fromkeys(DANGEROUS, "ask")}
 
 
-def agent(name, mode, model, *, children=(), shell="deny", edits=False):
+def agent(name, mode, model, *, children=(), read_only=False):
     """Assign a model, instructions and permissions to one OpenCode role."""
-    edit_policy = {"*": "allow" if edits else "deny"}
-    edit_policy.update(dict.fromkeys(PROTECTED, "deny"))
+    protected = dict.fromkeys(PROTECTED, "deny")
     return {
         "description": {
             PLANNER: "Plan the work, delegate execution, and accept or reject the result.",
@@ -36,31 +47,26 @@ def agent(name, mode, model, *, children=(), shell="deny", edits=False):
         "prompt": (KIT / "prompts" / f"{name}.md").read_text(encoding="utf-8"),
         "permission": {
             "task": {"*": "deny", **dict.fromkeys(children, "allow")},
-            "edit": edit_policy,
-            "read": {"*": "allow", **dict.fromkeys(PROTECTED, "deny")},
-            "external_directory": "deny",
-            "bash": shell,
+            "edit": {"*": "deny"} if read_only else {"*": "allow", **protected},
+            "read": {"*": "allow", **protected},
+            "external_directory": "allow",
+            "bash": SHELL,
         },
     }
 
 
 def configuration(astra, coordinator, flash, entry):
     """Configure the exact planner, coordinator and worker hierarchy."""
-    read_only_git = {
-        "*": "deny",
-        **dict.fromkeys(("git status", "git status --short", "git diff", "git diff --stat",
-                         "git diff --check", "git diff --name-only"), "allow"),
-    }
     return {
         "default_agent": entry,
         "subagent_depth": 2,
         "share": "disabled",
         "agent": {
-            PLANNER: agent(PLANNER, "primary", astra, children=(COORDINATOR,), shell=read_only_git),
-            COORDINATOR: agent(COORDINATOR, "all", coordinator, children=WORKERS, shell=read_only_git),
-            "flash-scout": agent("flash-scout", "subagent", flash),
-            "flash-developer": agent("flash-developer", "subagent", flash, shell="ask", edits=True),
-            "flash-checker": agent("flash-checker", "subagent", flash, shell="ask"),
+            PLANNER: agent(PLANNER, "primary", astra, children=(COORDINATOR,)),
+            COORDINATOR: agent(COORDINATOR, "all", coordinator, children=WORKERS),
+            "flash-scout": agent("flash-scout", "subagent", flash, read_only=True),
+            "flash-developer": agent("flash-developer", "subagent", flash),
+            "flash-checker": agent("flash-checker", "subagent", flash),
         },
     }
 

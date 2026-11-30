@@ -4,6 +4,16 @@ Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not pr
 
 ## Unreleased
 
+- OpenCode launcher permissions. Every role in `opencode_workflow/run.py` now runs
+  shell commands without a prompt, may edit files and may work outside the project;
+  `flash-scout` stays read-only and `.env`/`.git` stay closed. Approval is kept for
+  the `DANGEROUS` list: file deletion (`rm`, `rmdir`, `find -delete`, `find -exec rm`,
+  `xargs rm`), disk tools, `sudo`, recursive `chmod`/`chown`, `rsync --delete`, git
+  commands that lose work or publish (`clean`, `reset --hard`, `checkout -- <path>`,
+  `restore`, `stash drop/clear`, `branch -D`, `worktree remove`, `push`,
+  `filter-branch`), power and process commands, package publishing and a bare
+  `sh`/`bash`/`zsh` fed from a pipe. The call hierarchy is unchanged.
+
 - Plan, approval and checkpoints. A task above one step starts with a short plan
   and the user's approval. The approved plan then runs one stage at a time: nothing
   found on the way is acted on during the stage; at the end of each stage the
@@ -43,9 +53,10 @@ Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not pr
   installer to ask at installation which model the workers (delegation) should
   run on, because the roles ship without a model.
 
-- The Codex adapter delegates substantive work to native subagents by default.
-  It prefers `gpt-6-luna` for suitable slices and keeps orchestration and final
-  verification in the main session. Host limits and the existing exceptions apply.
+- The Codex adapter delegates a self-contained part of a substantive task to
+  GLM-5.4 through the `zcode_glm.ask_glm` MCP tool by default, instead of native
+  subagents. The main session still briefs, verifies the answer against the code
+  or tests and owns the result. The section is generated from `sync_kit.py`.
 
 - Keep the small-worker workflow across hosts. Use Haiku in Claude Code and the
   smallest capable native model in Codex. Respect the host's delegation rules

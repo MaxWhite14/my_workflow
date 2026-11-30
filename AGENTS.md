@@ -22,14 +22,13 @@ proposal for each, your questions, and ask before the next stage. Stop at
 once only when the direction changes. Details:
 `.agent-workflow/WORKFLOW.md`, "Plan, approval and checkpoints".
 
-## Delegation by default
+## Автоматическая делегация в GLM-5.4 из Codex
 
-Delegate substantive work to native Codex subagents by default. Split work
-into small slices with clear completion checks and run independent slices
-in parallel. Prefer `gpt-6-luna` for slices it can handle when available.
-The main session sets scope, briefs workers, reviews their results, integrates
-changes, and verifies the outcome. Follow the model rules, exceptions, and
-host limits in `.agent-workflow/SWARM.md`.
+При работе в Codex/Astra по умолчанию передавай самостоятельную часть содержательной задачи в GLM-5.4 через MCP-инструмент `zcode_glm.ask_glm` (`mcp__zcode_glm__ask_glm`). Выбери конкретную подзадачу, например поиск причины ошибки, разбор реализации или проверку предлагаемого изменения. Вызывай инструмент без отдельного напоминания пользователя. Простые вопросы и однозначные мелкие правки выполняй напрямую.
+
+В `project` передавай абсолютный путь к корню проекта, над которым работаешь. В `prompt` укажи цель, нужные файлы, границы работы и ожидаемый результат. Для продолжения той же подзадачи передавай возвращённый `session_id`. Делегируй в пределах полномочий исходной задачи и соблюдай явные указания пользователя. Это правило выбора исполнителя относится к ведущему сеансу Codex; оно не запускает повторную делегацию из GLM.
+
+Ведущий сеанс проверяет ответ GLM по коду или тестам и отвечает за итог. Если MCP недоступен или вызов отклонён, продолжай доступную работу самостоятельно и сообщи о сбое, если он повлиял на результат.
 
 ## This repository
 

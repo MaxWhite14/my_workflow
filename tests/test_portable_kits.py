@@ -91,7 +91,7 @@ class SyncGeneration(unittest.TestCase):
         agents = (base / "AGENTS.md").read_text()
         self.assertIn("## Delegation in ZCode", agents)
         self.assertIn("`.zcode/agents/`", agents)
-        self.assertNotIn("## Delegation by default", agents)
+        self.assertNotIn("## Автоматическая делегация в GLM-5.4 из Codex", agents)
         readme = (base / "readme.md").read_text()
         self.assertIn("`skills_folder/` -> `.zcode/skills/`", readme)
         self.assertIn("`scripts_folder/` -> `.zcode/scripts/`", readme)
@@ -103,7 +103,7 @@ class SyncGeneration(unittest.TestCase):
         self.assertTrue((base / "scripts_folder/secret_scan.py").is_file())
         self.assertTrue((base / "common/WORKFLOW.md").is_file())
         # The other adapters keep their own instruction text.
-        self.assertIn("## Delegation by default", (self.root / "codex_workflow/AGENTS.md").read_text())
+        self.assertIn("## Автоматическая делегация в GLM-5.4 из Codex", (self.root / "codex_workflow/AGENTS.md").read_text())
 
     def test_instructions_carry_plan_first_and_agreement_has_checkpoints(self):
         syncer.sync(self.root, check=False)

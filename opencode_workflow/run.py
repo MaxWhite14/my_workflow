@@ -17,6 +17,7 @@ COORDINATOR = "glm-coordinator"
 WORKERS = ("flash-scout", "flash-developer", "flash-checker")
 MODEL_ID = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+")
 PROTECTED = ("*.env", "*.env.*", "**/.env", "**/.env.*", "**/.git/**", ".git", ".git/**")
+# Reference only; generation uses SHELL and SAFE_SHELL below.
 DANGEROUS = (
     "rm *", "*/rm *", "rmdir *", "find *-delete*", "find *-exec*rm*", "xargs *rm*",
     "truncate *", "shred *", "wipefs *", "blkdiscard *", "dd *", "mkfs*", "fdisk *",
@@ -28,10 +29,17 @@ DANGEROUS = (
     "npm publish *", "cargo publish *", "poetry publish *", "twine upload *",
     "sh", "bash", "zsh",
 )
-SHELL = {"*": "allow", **dict.fromkeys(DANGEROUS, "ask")}
+SHELL = {"*": "deny"}
+SAFE_SHELL = dict.fromkeys((
+    "pwd", "git status", "git status --short", "git diff", "git diff --stat",
+    "git diff --check", "git diff --name-only", "git branch --show-current",
+    "git rev-parse --show-toplevel", "opencode --version", "npm run test",
+    "npm run test:api", "npm run build --prefix frontend", "npm run build",
+), "allow")
+PLANNER_SHELL = {**SAFE_SHELL, "git push": "ask", "git push *": "ask", "git pull": "ask", "git pull *": "ask"}
 
 
-def agent(name, mode, model, *, children=(), read_only=False):
+def agent(name, mode, model, *, children=(), read_only=False, shell=SHELL):
     """Assign a model, instructions and permissions to one OpenCode role."""
     protected = dict.fromkeys(PROTECTED, "deny")
     return {
@@ -49,24 +57,25 @@ def agent(name, mode, model, *, children=(), read_only=False):
             "task": {"*": "deny", **dict.fromkeys(children, "allow")},
             "edit": {"*": "deny"} if read_only else {"*": "allow", **protected},
             "read": {"*": "allow", **protected},
-            "external_directory": "allow",
-            "bash": SHELL,
+            "external_directory": "deny",
+            "bash": shell,
         },
     }
 
 
 def configuration(astra, coordinator, flash, entry):
     """Configure the exact planner, coordinator and worker hierarchy."""
+    shell = {**SHELL, **SAFE_SHELL}
     return {
         "default_agent": entry,
         "subagent_depth": 2,
         "share": "disabled",
         "agent": {
-            PLANNER: agent(PLANNER, "primary", astra, children=(COORDINATOR,)),
-            COORDINATOR: agent(COORDINATOR, "all", coordinator, children=WORKERS),
+            PLANNER: agent(PLANNER, "primary", astra, children=(COORDINATOR,), read_only=True, shell={**SHELL, **PLANNER_SHELL}),
+            COORDINATOR: agent(COORDINATOR, "all", coordinator, children=WORKERS, read_only=True, shell=shell),
             "flash-scout": agent("flash-scout", "subagent", flash, read_only=True),
-            "flash-developer": agent("flash-developer", "subagent", flash),
-            "flash-checker": agent("flash-checker", "subagent", flash),
+            "flash-developer": agent("flash-developer", "subagent", flash, shell=shell),
+            "flash-checker": agent("flash-checker", "subagent", flash, read_only=True, shell=shell),
         },
     }
 

@@ -10,15 +10,19 @@ Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not pr
   the same file in a round because child sessions share one worktree. The README
   says the same.
 
-- OpenCode launcher permissions. Every role in `opencode_workflow/run.py` now runs
-  shell commands without a prompt, may edit files and may work outside the project;
-  `flash-scout` stays read-only and `.env`/`.git` stay closed. Approval is kept for
-  the `DANGEROUS` list: file deletion (`rm`, `rmdir`, `find -delete`, `find -exec rm`,
-  `xargs rm`), disk tools, `sudo`, recursive `chmod`/`chown`, `rsync --delete`, git
-  commands that lose work or publish (`clean`, `reset --hard`, `checkout -- <path>`,
-  `restore`, `stash drop/clear`, `branch -D`, `worktree remove`, `push`,
-  `filter-branch`), power and process commands, package publishing and a bare
-  `sh`/`bash`/`zsh` fed from a pipe. The call hierarchy is unchanged.
+- OpenCode launcher permissions. `opencode_workflow/run.py` now denies shell by
+  default: every role gets `shell * -> deny` and only exact allow entries for
+  reading state, running tests and builds (`pwd`, `git status`, `git status --short`,
+  `git diff`, `git diff --stat`, `git diff --check`, `git diff --name-only`,
+  `git branch --show-current`, `git rev-parse --show-toplevel`, `opencode --version`,
+  `npm run test`, `npm run test:api`, `npm run build --prefix frontend`,
+  `npm run build`); `flash-scout` gets no shell at all. Anything outside the list is
+  blocked without a prompt; `git push` and `git pull` are `ask` for `astra-planner`
+  only and stay denied for every other role. `external_directory` is denied and
+  `.env`/`.git` stay closed. Only `flash-developer` may edit files;
+  `astra-planner`, `glm-coordinator`, `flash-scout` and `flash-checker` are
+  read-only. The `DANGEROUS` list stays in the file as a reference and no longer
+  drives generation. The call hierarchy is unchanged.
 
 - Plan, approval and checkpoints. A task above one step starts with a short plan
   and the user's approval. The approved plan then runs one stage at a time: nothing

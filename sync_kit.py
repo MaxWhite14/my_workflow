@@ -81,14 +81,7 @@ def expected_files(root=ROOT):
         if tool == "claude":
             files[base / "CLAUDE.md"] = (adapter + "\n@.agent-workflow/WORKFLOW.md\n").encode()
         elif tool == "codex":
-            files[base / "AGENTS.md"] = (adapter + (
-                "\n## Автоматическая делегация в GLM-5.4 из Codex\n\n"
-                "При работе в Codex/Astra по умолчанию передавай самостоятельную часть содержательной задачи в GLM-5.4 через MCP-инструмент `zcode_glm.ask_glm` (`mcp__zcode_glm__ask_glm`). Выбери конкретную подзадачу, например поиск причины ошибки, разбор реализации или проверку предлагаемого изменения. Вызывай инструмент без отдельного напоминания пользователя. Простые вопросы и однозначные мелкие правки выполняй напрямую.\n"
-                "\n"
-                "В `project` передавай абсолютный путь к корню проекта, над которым работаешь. В `prompt` укажи цель, нужные файлы, границы работы и ожидаемый результат. Для продолжения той же подзадачи передавай возвращённый `session_id`. Делегируй в пределах полномочий исходной задачи и соблюдай явные указания пользователя. Это правило выбора исполнителя относится к ведущему сеансу Codex; оно не запускает повторную делегацию из GLM.\n"
-                "\n"
-                "Ведущий сеанс проверяет ответ GLM по коду или тестам и отвечает за итог. Если MCP недоступен или вызов отклонён, продолжай доступную работу самостоятельно и сообщи о сбое, если он повлиял на результат.\n"
-            )).encode()
+            files[base / "AGENTS.md"] = adapter.encode()
         elif tool == "zcode":
             files[base / "AGENTS.md"] = (adapter + (
                 "\n## Delegation in ZCode\n\n"
@@ -174,12 +167,6 @@ limited and they do not enforce application tests or prove semantic correctness.
                 "Copy `agents_folder/swarm-*.md` into `.claude/agents/` to give the head the\n"
                 "scout/builder/checker workers from SWARM.md with restricted tools; the rest of\n"
                 "agents_folder/ is an optional role library. Built-in subagents also work.\n"
-            )
-        if tool == "codex":
-            install += (
-                "\nThe Codex adapter passes a self-contained part of a substantive task to\n"
-                "GLM-5.4 through the `zcode_glm.ask_glm` MCP tool by default, under the host\n"
-                "rules in SWARM.md. The main session checks the answer and owns the result.\n"
             )
         if tool == "zcode":
             install += (

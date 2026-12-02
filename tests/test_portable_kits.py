@@ -91,7 +91,7 @@ class SyncGeneration(unittest.TestCase):
         agents = (base / "AGENTS.md").read_text()
         self.assertIn("## Delegation in ZCode", agents)
         self.assertIn("`.zcode/agents/`", agents)
-        self.assertNotIn("## Автоматическая делегация в GLM-5.4 из Codex", agents)
+        self.assertNotIn("zcode_glm", agents)
         readme = (base / "readme.md").read_text()
         self.assertIn("`skills_folder/` -> `.zcode/skills/`", readme)
         self.assertIn("`scripts_folder/` -> `.zcode/scripts/`", readme)
@@ -102,8 +102,12 @@ class SyncGeneration(unittest.TestCase):
         self.assertNotIn("when a new turn begins", (base / "common/SWARM.md").read_text())
         self.assertTrue((base / "scripts_folder/secret_scan.py").is_file())
         self.assertTrue((base / "common/WORKFLOW.md").is_file())
-        # The other adapters keep their own instruction text.
-        self.assertIn("## Автоматическая делегация в GLM-5.4 из Codex", (self.root / "codex_workflow/AGENTS.md").read_text())
+
+    def test_codex_adapter_does_not_configure_glm_mcp_delegation(self):
+        syncer.sync(self.root, check=False)
+        base = self.root / "codex_workflow"
+        self.assertNotIn("zcode_glm", (base / "AGENTS.md").read_text())
+        self.assertNotIn("zcode_glm", (base / "readme.md").read_text())
 
     def test_instructions_carry_plan_first_and_agreement_has_checkpoints(self):
         syncer.sync(self.root, check=False)

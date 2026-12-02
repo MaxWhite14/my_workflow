@@ -63,11 +63,6 @@ Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not pr
   installer to ask at installation which model the workers (delegation) should
   run on, because the roles ship without a model.
 
-- The Codex adapter delegates a self-contained part of a substantive task to
-  GLM-5.4 through the `zcode_glm.ask_glm` MCP tool by default, instead of native
-  subagents. The main session still briefs, verifies the answer against the code
-  or tests and owns the result. The section is generated from `sync_kit.py`.
-
 - Keep the small-worker workflow across hosts. Use Haiku in Claude Code and the
   smallest capable native model in Codex. Respect the host's delegation rules
   and use sequential slices when delegation is unavailable or disallowed.

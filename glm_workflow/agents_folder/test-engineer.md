@@ -4,6 +4,8 @@ description: Optional specialist builder for adding or updating tests and runnin
 color: green
 injectAgentsMd: false
 tools: Read, Edit, Write, Bash, TodoWrite
+model: account:zai-individual-coding-plan/GLM-5.3-Flash
+thoughtLevel: high
 ---
 
 # Test Engineer

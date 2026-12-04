@@ -10,15 +10,34 @@ Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not pr
   the same file in a round because child sessions share one worktree. The README
   says the same.
 
-- OpenCode launcher permissions. Every role in `opencode_workflow/run.py` now runs
-  shell commands without a prompt, may edit files and may work outside the project;
-  `flash-scout` stays read-only and `.env`/`.git` stay closed. Approval is kept for
-  the `DANGEROUS` list: file deletion (`rm`, `rmdir`, `find -delete`, `find -exec rm`,
+- Splitting is mandatory and goes as far as the work allows. SWARM.md, right after
+  the core rule, requires every task above a tiny clear edit to be cut into the
+  most atomic deliverables that can still be completed and verified from a brief
+  alone, and every atom handed to a worker; the Budget section replaces the
+  per-round cap on builders and checkers with "as many as there are independent
+  atoms, within the host's limits". In OpenCode the planner requires the split in
+  each stage brief and never executes a stage itself, the coordinator cuts the
+  stage into atoms and launches them in the same turn, and its report starts
+  with an atom table (atom, worker, session) that the planner judges: a report
+  without one is rejected.
+
+- OpenCode launcher permissions and planners. Every role in `opencode_workflow/run.py`
+  now runs shell commands without a prompt, may edit files and may work outside
+  the project; `flash-scout` stays read-only and `.env`/`.git` stay closed. The
+  planners (`astra-planner`, `sol-planner`, `glm-planner`) confirm the `DANGEROUS`
+  list before it runs: file deletion (`rm`, `rmdir`, `find -delete`, `find -exec rm`,
   `xargs rm`), disk tools, `sudo`, recursive `chmod`/`chown`, `rsync --delete`, git
   commands that lose work or publish (`clean`, `reset --hard`, `checkout -- <path>`,
   `restore`, `stash drop/clear`, `branch -D`, `worktree remove`, `push`,
   `filter-branch`), power and process commands, package publishing and a bare
-  `sh`/`bash`/`zsh` fed from a pipe. The call hierarchy is unchanged.
+  `sh`/`bash`/`zsh` fed from a pipe. The workers (`glm-coordinator`,
+  `flash-developer`, `flash-checker`) are denied that list and direct `git`
+  without a prompt, so commits and pushes stay with the planners. `sol-planner`
+  (OpenAI Sol) and `glm-planner` (GLM-5.4) plan with the `astra-planner` rights and
+  hand the stage to `glm-coordinator`; `--sol-model` and `SOL_MODEL` select the Sol
+  model. The call hierarchy is unchanged. The generated config caps the `glm-5.4`
+  context at 500k (`GLM_LIMIT`), so automatic compaction starts at a working-set
+  size instead of near the catalog's million.
 
 - Plan, approval and checkpoints. A task above one step starts with a short plan
   and the user's approval. The approved plan then runs one stage at a time: nothing
@@ -48,21 +67,26 @@ Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not pr
 - New bundle `glm_workflow/` for ZCode: AGENTS.md, skills in `.zcode/skills/`,
   scripts in `.zcode/scripts/` and twelve worker roles in
   `glm_workflow/agents_folder/` (`scout`, `developer`, `checker` and the
-  specialists) installed to `.zcode/agents/`. The roles ship without a model:
-  workers inherit the session model until `model:` and `thoughtLevel:` are
-  added. `validate_kit.py` checks the roles; SWARM.md, INSTALL.md,
+  specialists) installed to `.zcode/agents/`. The roles are pinned to the worker
+  model: `model: account:zai-individual-coding-plan/GLM-5.3-Flash` with
+  `thoughtLevel: high`. `validate_kit.py` requires both keys together in every
+  role and a `<provider>/<model-id>` value, because ZCode does not start a pinned
+  model without a thought level; a test covers the three boundary cases.
+  INSTALL.md and the readme say to change `model:` in the installed roles when the
+  account differs. `validate_kit.py` checks the roles; SWARM.md, INSTALL.md,
   VERIFICATION.md, SKILL_ROUTING.md, the skill catalog, the pre-commit hook and
   the security CI template know `.zcode`. ZCode loads `.zcode/agents/` and
   `.zcode/skills/` when a session starts or is resumed; a running session may
   keep what it loaded, so the readme and SWARM.md tell the installer to start a
-  new session after a role change. INSTALL.md and the readme also tell the
-  installer to ask at installation which model the workers (delegation) should
-  run on, because the roles ship without a model.
+  new session after a role change.
 
-- The Codex adapter delegates a self-contained part of a substantive task to
-  GLM-5.4 through the `zcode_glm.ask_glm` MCP tool by default, instead of native
-  subagents. The main session still briefs, verifies the answer against the code
-  or tests and owns the result. The section is generated from `sync_kit.py`.
+- The Codex adapter delegates by default to native Codex subagents under the host
+  rules in SWARM.md, on the smallest capable model; `zcode_glm.ask_glm` is the
+  fallback when the host has no native subagents. The generated "Делегирование в
+  GLM" section states that delegation is always on and names the OpenCode and
+  ZCode workers; "Delegation by default" replaces the former `ask_glm` section.
+  The main session still briefs, verifies the answer against the code or tests and
+  owns the result. Both sections are generated from `sync_kit.py`.
 
 - Keep the small-worker workflow across hosts. Use Haiku in Claude Code and the
   smallest capable native model in Codex. Respect the host's delegation rules

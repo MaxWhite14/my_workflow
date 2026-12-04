@@ -4,6 +4,8 @@ description: Optional specialist builder that edits only the .project-context fi
 color: green
 injectAgentsMd: false
 tools: Read, Edit, Write
+model: account:zai-individual-coding-plan/GLM-5.3-Flash
+thoughtLevel: high
 ---
 
 # Context Maintainer

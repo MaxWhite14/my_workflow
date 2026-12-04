@@ -4,6 +4,8 @@ description: Optional read-only specialist. Use only when the user asks for a PR
 color: cyan
 injectAgentsMd: false
 tools: Read, Bash, TodoWrite
+model: account:zai-individual-coding-plan/GLM-5.3-Flash
+thoughtLevel: high
 ---
 
 # PR Writer

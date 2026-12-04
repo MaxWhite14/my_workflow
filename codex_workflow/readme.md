@@ -42,6 +42,7 @@ settings merely to install instructions. Show a concise diff summary and gaps.
 Security templates and hooks are separate options; their scanner coverage is
 limited and they do not enforce application tests or prove semantic correctness.
 
-The Codex adapter passes a self-contained part of a substantive task to
-GLM-5.4 through the `zcode_glm.ask_glm` MCP tool by default, under the host
-rules in SWARM.md. The main session checks the answer and owns the result.
+The Codex adapter delegates by default to native Codex subagents under the
+host rules in SWARM.md, on the smallest capable model such as `gpt-6-luna`.
+`zcode_glm.ask_glm` is the fallback when the host has no native subagents.
+The main session checks the answer and owns the result.

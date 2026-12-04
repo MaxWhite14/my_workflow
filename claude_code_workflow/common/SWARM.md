@@ -9,6 +9,24 @@ piece from its brief alone. Split oversized pieces again. This applies to work
 above a tiny clear edit, even when the head executes the slices sequentially.
 It is a division of labor, not a fixed chain of roles or a reporting ceremony.
 
+Splitting is mandatory and goes as far as the work allows. For every task above
+a tiny clear edit, cut the substantive work into the most atomic deliverables
+that can still be completed and verified from a brief alone, and hand every one
+of them to a worker: the goal is the largest number of useful workers, never one
+worker holding the whole task. Quality sets the floor of the split: an atom
+keeps its done-when check, and nothing is cut so small that its result can no
+longer be checked. Run independent atoms in parallel and dependent ones in
+order. A single target file or document is no reason to give all the work to
+one worker: delegate its sections or components in sequence, one writer per
+file per round, and have the head integrate them. Scouting and final review do
+not count as splitting the substantive work.
+
+The planner owns the plan. The head, or the coordinator it hands an approved
+stage to, receives the stage, cuts it into atoms and gives one to each worker; a
+worker executes its atom and nothing else. While delegation is available and
+permitted, the head does no worker-sized piece itself; the only exceptions are
+the closed list in "When to delegate".
+
 A tiny clear edit is roughly 10 changed lines or fewer, in files the head has
 already read, within one module, with no exploration needed. The head does it
 directly. For larger work, apply the delegation rules below.
@@ -174,10 +192,11 @@ two workers are resolved by the head on evidence, never merged blindly.
 ## Budget
 Parallelism is for independent work, not for looking busy. Cost is counted in
 tokens, not in workers. Narrow scouts on a small model are cheap, so a task may use
-many of them. Builders and checkers also run on the small model: keep them to the
-independent slices the plan shows, typically two to six per task. A worker that would only
-restate what the head already knows is wasted; a slice the head cannot evaluate is
-unsafe. Both are reasons to re-split, not to spawn more.
+many of them. Builders and checkers also run on the small model: one per
+independent atom the plan shows, as many as the work genuinely splits into. A
+worker that would only restate what the head already knows is wasted; a slice the
+head cannot evaluate is unsafe. Both are reasons to re-split, not to spawn more.
 
-Per round, by default send at most about six scouts and three builders/checkers.
-Going beyond that needs a reason recorded in the task file.
+Per round, the number of builders and checkers is the number of independent
+atoms, within the host's limits; there is no default cap. Send scouts in the
+same way, many and narrow; beyond about six per round, record why in the task file.

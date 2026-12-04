@@ -186,16 +186,23 @@ class MutatedKit(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("other.md: name must equal the file name", out)
 
-    def test_rejects_account_model_in_zcode_roles(self):
-        for line in ("model: account:plan/model", "thoughtLevel: high"):
+    def test_zcode_roles_pin_model_and_thought_level_together(self):
+        original = self.role().read_text()
+        for line in ("model: account:zai-individual-coding-plan/GLM-5.3-Flash\n", "thoughtLevel: high\n"):
             with self.subTest(line=line):
                 path = self.role()
-                original = path.read_text()
-                path.write_text(original.replace("tools:", line + "\ntools:", 1))
+                path.write_text(original.replace(line, "", 1))
                 code, out = run_validator()
                 self.assertEqual(code, 1)
-                self.assertIn("scout.md: model and thoughtLevel do not belong in the kit", out)
+                self.assertIn("scout.md: model and thoughtLevel must both be set", out)
                 path.write_text(original)
+        with self.subTest(line="model without provider"):
+            path = self.role()
+            path.write_text(original.replace("account:zai-individual-coding-plan/GLM-5.3-Flash", "glm-5.3-flash", 1))
+            code, out = run_validator()
+            self.assertEqual(code, 1)
+            self.assertIn("scout.md: model must be <provider>/<model-id>", out)
+            path.write_text(original)
 
     def test_detects_missing_zcode_role_and_instruction_drift(self):
         self.role("developer").unlink()

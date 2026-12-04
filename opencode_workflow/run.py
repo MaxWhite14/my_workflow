@@ -13,8 +13,14 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parent
 PLANNER = "astra-planner"
+SOL = "sol-planner"
+GLM = "glm-planner"
 COORDINATOR = "glm-coordinator"
 WORKERS = ("flash-scout", "flash-developer", "flash-checker")
+PLANNERS = (PLANNER, SOL, GLM)
+GLM_MODEL_ID = "glm-5.4"
+# The catalog advertises 1M for glm-5.4; the cap makes auto-compaction start at a working-set size.
+GLM_LIMIT = {"context": 500_000, "output": 131_072}
 MODEL_ID = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+")
 PROTECTED = ("*.env", "*.env.*", "**/.env", "**/.env.*", "**/.git/**", ".git", ".git/**")
 DANGEROUS = (
@@ -28,15 +34,21 @@ DANGEROUS = (
     "npm publish *", "cargo publish *", "poetry publish *", "twine upload *",
     "sh", "bash", "zsh",
 )
-SHELL = {"*": "allow", **dict.fromkeys(DANGEROUS, "ask")}
+# Direct git stays with the head: workers are denied it, so commits and pushes go through the planner.
+GIT = ("git", "git *", "*/git", "*/git *")
+# The planner runs dangerous commands after the user confirms; workers are denied them.
+PLANNER_SHELL = {"*": "allow", **dict.fromkeys(DANGEROUS, "ask")}
+WORKER_SHELL = {"*": "allow", **dict.fromkeys(DANGEROUS, "deny"), **dict.fromkeys(GIT, "deny")}
 
 
-def agent(name, mode, model, *, children=(), read_only=False):
+def agent(name, mode, model, *, children=(), read_only=False, shell=PLANNER_SHELL):
     """Assign a model, instructions and permissions to one OpenCode role."""
     protected = dict.fromkeys(PROTECTED, "deny")
     return {
         "description": {
             PLANNER: "Plan the work, delegate execution, and accept or reject the result.",
+            SOL: "Plan the work, delegate execution, and accept or reject the result.",
+            GLM: "Plan the work, delegate execution, and accept or reject the result.",
             COORDINATOR: "Execute an approved plan through the Flash workers.",
             "flash-scout": "Return facts with file and line references without editing.",
             "flash-developer": "Implement one brief in its assigned file set.",
@@ -44,35 +56,37 @@ def agent(name, mode, model, *, children=(), read_only=False):
         }[name],
         "mode": mode,
         "model": model,
-        "prompt": (KIT / "prompts" / f"{name}.md").read_text(encoding="utf-8"),
+        "prompt": (KIT / "prompts" / f"{PLANNER if name in PLANNERS else name}.md").read_text(encoding="utf-8"),
         "permission": {
             "task": {"*": "deny", **dict.fromkeys(children, "allow")},
             "edit": {"*": "deny"} if read_only else {"*": "allow", **protected},
             "read": {"*": "allow", **protected},
             "external_directory": "allow",
-            "bash": SHELL,
+            "bash": shell,
         },
     }
 
 
-def configuration(astra, coordinator, flash, entry):
-    """Configure the exact planner, coordinator and worker hierarchy."""
+def configuration(astra, sol, coordinator, flash, entry):
+    """Configure the planners, the coordinator and the worker hierarchy."""
     return {
         "default_agent": entry,
         "subagent_depth": 2,
         "share": "disabled",
         "agent": {
             PLANNER: agent(PLANNER, "primary", astra, children=(COORDINATOR,)),
-            COORDINATOR: agent(COORDINATOR, "all", coordinator, children=WORKERS),
-            "flash-scout": agent("flash-scout", "subagent", flash, read_only=True),
-            "flash-developer": agent("flash-developer", "subagent", flash),
-            "flash-checker": agent("flash-checker", "subagent", flash),
+            SOL: agent(SOL, "primary", sol, children=(COORDINATOR,)),
+            GLM: agent(GLM, "primary", coordinator, children=(COORDINATOR,)),
+            COORDINATOR: agent(COORDINATOR, "all", coordinator, children=WORKERS, shell=WORKER_SHELL),
+            "flash-scout": agent("flash-scout", "subagent", flash, read_only=True, shell=WORKER_SHELL),
+            "flash-developer": agent("flash-developer", "subagent", flash, shell=WORKER_SHELL),
+            "flash-checker": agent("flash-checker", "subagent", flash, shell=WORKER_SHELL),
         },
     }
 
 
 def v2_configuration(config, model):
-    """Translate workflow permissions and depth to the OpenCode 2 schema."""
+    """Translate workflow permissions and depth to the OpenCode 2 schema and cap the GLM context."""
     agents = {}
     for name, source in config["agent"].items():
         role = {key: source[key] for key in ("description", "mode", "model")}
@@ -85,13 +99,17 @@ def v2_configuration(config, model):
                          for resource, effect in resources.items())
         role["permissions"] = rules
         agents[name] = role
-    return {
+    v2 = {
         "default_agent": config["default_agent"],
         "model": model,
         "experimental": {"subagent_depth": config["subagent_depth"]},
         "share": config["share"],
         "agents": agents,
     }
+    provider, _, model_id = config["agent"][COORDINATOR]["model"].partition("/")
+    if model_id == GLM_MODEL_ID:
+        v2["providers"] = {provider: {"models": {model_id: {"limit": GLM_LIMIT}}}}
+    return v2
 
 
 def opencode_major(executable):
@@ -109,14 +127,15 @@ def main():
     parser.add_argument("--dir", type=Path, default=Path.cwd(), help="Target project or worktree")
     parser.add_argument("--entry", choices=("astra", "glm"), default="astra")
     parser.add_argument("--astra-model", default=os.environ.get("ASTRA_MODEL", "openai/gpt-6.2-astra"))
+    parser.add_argument("--sol-model", default=os.environ.get("SOL_MODEL", "openai/gpt-6.2-sol"))
     parser.add_argument("--glm-model", default=os.environ.get("GLM_MODEL", "zai-coding-plan/glm-5.4"))
     parser.add_argument("--flash-model", default=os.environ.get("FLASH_MODEL", "zai-coding-plan/glm-5.3-flash"))
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--brief", type=Path, help="Submit a brief in JSON event mode instead of opening the TUI")
     action.add_argument("--print-config", action="store_true", help="Print the generated configuration and exit")
-    action.add_argument("--debug-agent", choices=(PLANNER, COORDINATOR, *WORKERS))
+    action.add_argument("--debug-agent", choices=(PLANNER, SOL, GLM, COORDINATOR, *WORKERS))
     args = parser.parse_args()
-    models = (args.astra_model, args.glm_model, args.flash_model)
+    models = (args.astra_model, args.sol_model, args.glm_model, args.flash_model)
     if not all(MODEL_ID.fullmatch(model) for model in models):
         parser.error("Model identifiers must use provider/model syntax.")
     entry = PLANNER if args.entry == "astra" else COORDINATOR

@@ -4,6 +4,8 @@ description: Default verification worker. Use to run one named check or review a
 color: orange
 injectAgentsMd: false
 tools: Read, Bash, WebFetch, WebSearch, TodoWrite
+model: account:zai-individual-coding-plan/GLM-5.3-Flash
+thoughtLevel: high
 ---
 
 # Checker

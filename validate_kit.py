@@ -159,9 +159,13 @@ def check_roles(base):
             err(f"{path}: tools must be listed and must not include Agent")
         if fields.get("injectAgentsMd") != "false":
             err(f"{path}: injectAgentsMd must be false")
-        # Both keys depend on the account; a project adds them to its installed roles.
-        if re.search(r"^(model|thoughtLevel):", match[1], re.M):
-            err(f"{path}: model and thoughtLevel do not belong in the kit")
+        # The kit pins the worker model; ZCode starts a pinned model only with a thought level.
+        model = re.search(r"^model:[ \t]*(\S+)$", match[1], re.M)
+        level = re.search(r"^thoughtLevel:[ \t]*(\S+)$", match[1], re.M)
+        if not (model and level):
+            err(f"{path}: model and thoughtLevel must both be set")
+        elif "/" not in model[1]:
+            err(f"{path}: model must be <provider>/<model-id>")
 
 
 def check_hook():

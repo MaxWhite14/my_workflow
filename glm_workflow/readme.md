@@ -52,12 +52,11 @@ ZCode loads `.zcode/agents/` and `.zcode/skills/` when a session starts or
 is resumed. A running session may keep what it loaded, so a role or skill
 added or changed later can stay invisible to its next turn: start a new
 session (or reload the host) and confirm it with one worker start. The
-roles ship without a `model:` line and inherit the session model. Ask the
-user at installation which model the workers should run on (delegation);
-to pin it, add `model:
-<provider>/<model-id>` (the value the ZCode model picker shows) and
-`thoughtLevel: <level>` (one the picker offers for that model) to each
-installed role. A pinned model without a thought level does not start. If
+Every role is pinned to `model:
+account:zai-individual-coding-plan/GLM-5.3-Flash` with `thoughtLevel: high`. If
+the user's account differs, change `model:` in each installed role to the
+value the ZCode model picker shows, with a `thoughtLevel:` the picker offers
+for that model; a pinned model without a thought level does not start. If
 the project also uses Codex, keep both tool sections in AGENTS.md; each
 applies to its own tool.
 

@@ -43,9 +43,9 @@ project instructions beyond its brief and cannot start workers of its own. There
 is no `Grep`, `Glob` or `MultiEdit` tool in ZCode: the roles search with `rg`
 through `Bash`.
 
-The roles ship without a `model:` line and inherit the session model. To run the
-workers on a smaller model than the head, add two lines to each installed role:
-`model: <provider>/<model-id>` with the value the ZCode model picker shows, and
-`thoughtLevel: <level>` with one of the levels the picker offers for that model.
-A pinned model without a thought level does not start. The kit's validator rejects
-both keys in this folder: they depend on the account.
+Every role is pinned to the worker model: `model:
+account:zai-individual-coding-plan/GLM-5.3-Flash` and `thoughtLevel: high`. The two
+keys go together: a pinned model without a thought level does not start, and the
+kit's validator rejects a role that has only one of them or a model without a
+provider prefix. If your account differs, change `model:` in all twelve roles to
+the value the ZCode model picker shows, with a level the picker offers.

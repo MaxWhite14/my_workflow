@@ -4,6 +4,8 @@ description: Optional read-only specialist checker for auth, permissions, secret
 color: orange
 injectAgentsMd: false
 tools: Read, Bash, WebFetch, WebSearch, TodoWrite
+model: account:zai-individual-coding-plan/GLM-5.3-Flash
+thoughtLevel: high
 ---
 
 # Security Reviewer

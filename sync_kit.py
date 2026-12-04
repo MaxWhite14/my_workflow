@@ -82,12 +82,19 @@ def expected_files(root=ROOT):
             files[base / "CLAUDE.md"] = (adapter + "\n@.agent-workflow/WORKFLOW.md\n").encode()
         elif tool == "codex":
             files[base / "AGENTS.md"] = (adapter + (
-                "\n## Автоматическая делегация в GLM-5.4 из Codex\n\n"
-                "При работе в Codex/Astra по умолчанию передавай самостоятельную часть содержательной задачи в GLM-5.4 через MCP-инструмент `zcode_glm.ask_glm` (`mcp__zcode_glm__ask_glm`). Выбери конкретную подзадачу, например поиск причины ошибки, разбор реализации или проверку предлагаемого изменения. Вызывай инструмент без отдельного напоминания пользователя. Простые вопросы и однозначные мелкие правки выполняй напрямую.\n"
+                "\n## Делегирование в GLM\n\n"
+                "Делегирование включено всегда, пауз нет. В OpenCode планировщик передаёт\n"
+                "согласованный этап `glm-coordinator`, координатор вызывает `flash-scout`,\n"
+                "`flash-developer` или `flash-checker`; роли и права задаёт `opencode_workflow`.\n"
+                "В ZCode воркеры — роли из `.zcode/agents/`. Прямой вызов `zcode_glm.ask_glm`\n"
+                "и ZCode CLI из Codex — запасной путь, когда штатных сабагентов Codex в хосте нет.\n"
                 "\n"
-                "В `project` передавай абсолютный путь к корню проекта, над которым работаешь. В `prompt` укажи цель, нужные файлы, границы работы и ожидаемый результат. Для продолжения той же подзадачи передавай возвращённый `session_id`. Делегируй в пределах полномочий исходной задачи и соблюдай явные указания пользователя. Это правило выбора исполнителя относится к ведущему сеансу Codex; оно не запускает повторную делегацию из GLM.\n"
-                "\n"
-                "Ведущий сеанс проверяет ответ GLM по коду или тестам и отвечает за итог. Если MCP недоступен или вызов отклонён, продолжай доступную работу самостоятельно и сообщи о сбое, если он повлиял на результат.\n"
+                "## Delegation by default\n\n"
+                "Use native Codex subagents for bounded, independently verifiable parts of\n"
+                "substantive tasks. Prefer Luna for small tasks when available, following\n"
+                "`.agent-workflow/SWARM.md`. Before approval, delegate read-only analysis or\n"
+                "review. After approval, delegate within the agreed scope. The main Codex\n"
+                "session reviews the results, integrates changes and verifies the outcome.\n"
             )).encode()
         elif tool == "zcode":
             files[base / "AGENTS.md"] = (adapter + (
@@ -177,9 +184,10 @@ limited and they do not enforce application tests or prove semantic correctness.
             )
         if tool == "codex":
             install += (
-                "\nThe Codex adapter passes a self-contained part of a substantive task to\n"
-                "GLM-5.4 through the `zcode_glm.ask_glm` MCP tool by default, under the host\n"
-                "rules in SWARM.md. The main session checks the answer and owns the result.\n"
+                "\nThe Codex adapter delegates by default to native Codex subagents under the\n"
+                "host rules in SWARM.md, on the smallest capable model such as `gpt-6-luna`.\n"
+                "`zcode_glm.ask_glm` is the fallback when the host has no native subagents.\n"
+                "The main session checks the answer and owns the result.\n"
             )
         if tool == "zcode":
             install += (
@@ -193,12 +201,11 @@ limited and they do not enforce application tests or prove semantic correctness.
                 "is resumed. A running session may keep what it loaded, so a role or skill\n"
                 "added or changed later can stay invisible to its next turn: start a new\n"
                 "session (or reload the host) and confirm it with one worker start. The\n"
-                "roles ship without a `model:` line and inherit the session model. Ask the\n"
-                "user at installation which model the workers should run on (delegation);\n"
-                "to pin it, add `model:\n"
-                "<provider>/<model-id>` (the value the ZCode model picker shows) and\n"
-                "`thoughtLevel: <level>` (one the picker offers for that model) to each\n"
-                "installed role. A pinned model without a thought level does not start. If\n"
+                "Every role is pinned to `model:\n"
+                "account:zai-individual-coding-plan/GLM-5.3-Flash` with `thoughtLevel: high`. If\n"
+                "the user's account differs, change `model:` in each installed role to the\n"
+                "value the ZCode model picker shows, with a `thoughtLevel:` the picker offers\n"
+                "for that model; a pinned model without a thought level does not start. If\n"
                 "the project also uses Codex, keep both tool sections in AGENTS.md; each\n"
                 "applies to its own tool.\n"
                 "\nOptional permission hook, local rules only: when the user asks for fewer\n"

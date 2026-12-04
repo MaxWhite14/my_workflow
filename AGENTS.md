@@ -22,13 +22,21 @@ proposal for each, your questions, and ask before the next stage. Stop at
 once only when the direction changes. Details:
 `.agent-workflow/WORKFLOW.md`, "Plan, approval and checkpoints".
 
-## Автоматическая делегация в GLM-5.4 из Codex
+## Делегирование в GLM
 
-При работе в Codex/Astra по умолчанию передавай самостоятельную часть содержательной задачи в GLM-5.4 через MCP-инструмент `zcode_glm.ask_glm` (`mcp__zcode_glm__ask_glm`). Выбери конкретную подзадачу, например поиск причины ошибки, разбор реализации или проверку предлагаемого изменения. Вызывай инструмент без отдельного напоминания пользователя. Простые вопросы и однозначные мелкие правки выполняй напрямую.
+Делегирование включено всегда, пауз нет. В OpenCode планировщик передаёт
+согласованный этап `glm-coordinator`, координатор вызывает `flash-scout`,
+`flash-developer` или `flash-checker`; роли и права задаёт `opencode_workflow`.
+В ZCode воркеры — роли из `.zcode/agents/`. Прямой вызов `zcode_glm.ask_glm`
+и ZCode CLI из Codex — запасной путь, когда штатных сабагентов Codex в хосте нет.
 
-В `project` передавай абсолютный путь к корню проекта, над которым работаешь. В `prompt` укажи цель, нужные файлы, границы работы и ожидаемый результат. Для продолжения той же подзадачи передавай возвращённый `session_id`. Делегируй в пределах полномочий исходной задачи и соблюдай явные указания пользователя. Это правило выбора исполнителя относится к ведущему сеансу Codex; оно не запускает повторную делегацию из GLM.
+## Delegation by default
 
-Ведущий сеанс проверяет ответ GLM по коду или тестам и отвечает за итог. Если MCP недоступен или вызов отклонён, продолжай доступную работу самостоятельно и сообщи о сбое, если он повлиял на результат.
+Use native Codex subagents for bounded, independently verifiable parts of
+substantive tasks. Prefer Luna for small tasks when available, following
+`.agent-workflow/SWARM.md`. Before approval, delegate read-only analysis or
+review. After approval, delegate within the agreed scope. The main Codex
+session reviews the results, integrates changes and verifies the outcome.
 
 ## This repository
 

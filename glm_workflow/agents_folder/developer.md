@@ -4,6 +4,8 @@ description: Default builder worker. Use for one bounded slice inside the file s
 color: green
 injectAgentsMd: false
 tools: Read, Edit, Write, Bash, TodoWrite
+model: account:zai-individual-coding-plan/GLM-5.3-Flash
+thoughtLevel: high
 ---
 
 # Developer

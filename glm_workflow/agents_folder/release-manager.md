@@ -4,6 +4,8 @@ description: Optional specialist builder for release checklists, changelog entri
 color: green
 injectAgentsMd: false
 tools: Read, Edit, Write
+model: account:zai-individual-coding-plan/GLM-5.3-Flash
+thoughtLevel: high
 ---
 
 # Release Manager

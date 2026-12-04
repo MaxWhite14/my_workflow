@@ -4,6 +4,8 @@ description: Default read-only worker. Use to locate code, callers, configs, tes
 color: cyan
 injectAgentsMd: false
 tools: Read, Bash, WebFetch, WebSearch, TodoWrite
+model: account:zai-individual-coding-plan/GLM-5.3-Flash
+thoughtLevel: high
 ---
 
 # Scout

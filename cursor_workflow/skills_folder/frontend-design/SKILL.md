@@ -1,6 +1,7 @@
 ---
 name: frontend-design
 description: "Builds or refines a user interface (web or app screens, landing pages, dashboards) or a visual artifact such as a diagram or slide deck within the project's design tokens. Use when the deliverable is visual; not for backend or API work."
+compatibility: "Requires a browser or screenshot tool for visual verification."
 ---
 
 # frontend-design

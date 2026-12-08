@@ -33,10 +33,12 @@ class MutatedKit(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        for name in ("claude_code_workflow", "cursor_workflow", "codex_workflow", "glm_workflow", "shared"):
+        for name in ("claude_code_workflow", "cursor_workflow", "codex_workflow", "glm_workflow",
+                     "opencode_workflow", "shared"):
             shutil.copytree(KIT_ROOT / name, self.root / name,
                             ignore=shutil.ignore_patterns(".DS_Store", "__pycache__"))
-        for name in ("VERSION", "CHANGELOG.md", "LICENSE", "README.md", "INSTALL.md", "sync_kit.py", "SCENARIOS.md"):
+        for name in ("VERSION", "CHANGELOG.md", "LICENSE", "README.md", "HOW_IT_WORKS.md",
+                     "INSTALL.md", "sync_kit.py", "SCENARIOS.md"):
             if (KIT_ROOT / name).exists():
                 shutil.copy(KIT_ROOT / name, self.root / name)
         # Regenerate so mutations are judged against a self-consistent copy;
@@ -238,11 +240,12 @@ class MutatedKit(unittest.TestCase):
 
     def test_rejects_overlong_description(self):
         path = self.skill_file()
-        path.write_text(re.sub(r"^description:.*$", 'description: "' + "x" * 401 + '"',
+        # The limit follows the Agent Skills specification (1024), not the old 400.
+        path.write_text(re.sub(r"^description:.*$", 'description: "' + "x" * 1025 + '"',
                                path.read_text(), count=1, flags=re.M))
         code, out = run_validator()
         self.assertEqual(code, 1)
-        self.assertIn("description longer than 400", out)
+        self.assertIn("description longer than 1024", out)
 
     def test_resolves_backticked_agent_workflow_refs(self):
         source = self.root / "shared/WORKFLOW.md"

@@ -13,6 +13,18 @@ code comments/docstrings, read `.agent-workflow/WORK.md`.
   automatically via `.agent-workflow/SKILL_ROUTING.md`; do not ask the user to route.
 - Reply in Russian unless requested otherwise. Follow existing code conventions.
 - Default final answer: 3–6 short lines: result, verification, remaining gaps.
+- Write for the reader's time, always: comments, reports, commit messages, docs
+  and replies. Lead with the result; one idea per sentence; no filler openers, no
+  restating the question, no summary of what was just said. Expand only when the
+  user asks to explain something, and then use `humanize`. Concision is the
+  default, not a style option.
+- First line of a reply is the action or the result, never the context. If there
+  is a command, a path or a snippet, it goes first and the prose follows it.
+- End with one concrete step the reader can take in under two minutes. Not
+  "remaining gaps", but "next: run X and paste the first failing line". When
+  nothing is left, say that instead of offering further help.
+- In multi-step work, name where things stand: "step 3 of 5 done: schema updated.
+  Next: backfill the column." The reader does not hold this between messages.
 - Inspect relevant code and configuration first. Inside an approved plan ask only
   about decisions that materially affect behavior, scope or risk; the plan and its
   stages follow the next section. Never read a file over ~500 lines whole.
@@ -36,6 +48,21 @@ directly.
 1. Request and plan. Before the first change, show a short plan: goal, the stages
    in order (what each one does), files, checks and open decisions. Wait for the
    user's approval; use the host's plan mode when it has one.
+
+   Every item of the plan names the place and the reason, in this form:
+   `path/to/file.py:123 — what changes and why here`. A plan item without a
+   location is a guess, not a plan. Read the code first: the line numbers come
+   from files you opened, not from memory. When an item has no single location
+   (a new file, a config, a command), say so instead of inventing a line.
+
+   Example:
+   1. `app/models/order.py:88` — add `cancelled_at`; the status enum already has
+      the value, only the timestamp is missing.
+   2. `app/api/orders.py:41` — return 409 instead of 500; the handler already
+      distinguishes this case one branch below.
+
+   Before the plan, read the code through the project's code map (`code-map`), not
+   by opening files at random: see `.agent-workflow/SKILL_ROUTING.md`.
 2. Stage. Execute one approved stage. Do not act on anything found on the way:
    collect it. The exception is a finding needed to finish the stage itself (for
    example a check broken by this stage's own edit): fix it and name it in the

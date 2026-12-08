@@ -7,9 +7,17 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-SETS = {name: ROOT / folder for name, folder in (
-    ("claude", "claude_code_workflow"), ("cursor", "cursor_workflow"),
-    ("codex", "codex_workflow"), ("zcode", "glm_workflow"))}
+
+
+def _adapter_folders():
+    """Read the adapter list from sync_kit.py so it has a single definition."""
+    spec = importlib.util.spec_from_file_location("kit_adapters", ROOT / "sync_kit.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return {name: ROOT / folder for name, folder in module.ADAPTERS.items()}
+
+
+SETS = _adapter_folders()
 REQUIRED_FILES = (
     "VERSION", "CHANGELOG.md", "LICENSE", "README.md", "sync_kit.py",
     "shared/WORKFLOW.md", "shared/DEFINITION_OF_DONE.md", "shared/QUALITY.md",
@@ -22,7 +30,7 @@ REQUIRED_FILES = (
     "glm_workflow/hooks_folder/policy.json", "glm_workflow/hooks_folder/config.example.json")
 # Paths a project creates itself; references to them have no kit source.
 LOCAL_REFS = {"checks.json"}
-MAX_DESCRIPTION = 400
+MAX_DESCRIPTION = 1024  # Agent Skills specification limit
 errors = []
 
 
@@ -70,6 +78,20 @@ def check_descriptions(base):
         if text and text in seen:
             err(f"{path}: duplicate description of {seen[text]}")
         seen.setdefault(text, path.parent.name)
+
+
+def check_compatibility(base):
+    """Validate the optional compatibility field against the Agent Skills spec."""
+    for path in sorted((base / "skills_folder").glob("*/SKILL.md")):
+        text = path.read_text(encoding="utf-8")
+        found = re.search(r"^compatibility:[ \t]*(.*)$", text, re.M)
+        if not found:
+            continue
+        value = found[1].strip().strip('"\'')
+        if not value:
+            err(f"{path}: compatibility is present but empty")
+        elif len(value) > 500:
+            err(f"{path}: compatibility longer than 500 characters ({len(value)})")
 
 
 def check_agent_workflow_refs(path):
@@ -196,6 +218,35 @@ def check_hook():
             err(f"hooks_folder/review_command.py contains {forbidden}")
 
 
+def check_opencode():
+    """Check the OpenCode adapter, whose roles live in run.py rather than skills."""
+    base = ROOT / "opencode_workflow"
+    required = ("run.py", "README.md", "smoke.md")
+    for name in required:
+        if not (base / name).is_file():
+            err(f"opencode_workflow: missing {name}")
+    run_py = base / "run.py"
+    if not run_py.is_file():
+        return
+    text = run_py.read_text(encoding="utf-8")
+    # The seven roles the README documents; run.py must still define every one.
+    for role in ("astra-planner", "sol-planner", "glm-planner", "glm-coordinator",
+                 "flash-scout", "flash-developer", "flash-checker"):
+        if f'"{role}"' not in text:
+            err(f"opencode_workflow/run.py: role {role} is not defined")
+    for prompt in ("astra-planner", "glm-coordinator", "flash-scout",
+                   "flash-developer", "flash-checker"):
+        if not (base / "prompts" / f"{prompt}.md").is_file():
+            err(f"opencode_workflow: missing prompts/{prompt}.md")
+    readme = base / "README.md"
+    if readme.is_file():
+        text = readme.read_text(encoding="utf-8").lower()
+        # The caveat must be present, not a particular language: the README is Russian.
+        if "песочницей" not in text and "not a sandbox" not in text:
+            err("opencode_workflow/README.md: missing the caveat that shell pattern "
+                "matching is not a sandbox")
+
+
 def main():
     """Run every check, print errors and return a process exit code."""
     errors.clear()
@@ -213,6 +264,7 @@ def main():
             err(f"shared/WORKFLOW.md does not point to its details ({detail})")
     canonical = skill_names(ROOT / "shared")
     check_descriptions(ROOT / "shared")
+    check_compatibility(ROOT / "shared")
     check_version()
     if SETS["zcode"].is_dir():
         check_roles(SETS["zcode"])
@@ -257,16 +309,20 @@ def main():
         except OSError as exc:
             err(f"cannot verify generated copies: {exc}")
     check_self_install(adapter)
-    for path in [ROOT / "README.md", *(ROOT / "shared").rglob("*.md")]:
-        if path.exists():
-            check_links(path)
+    check_opencode()
+    # Every markdown file in the kit, not just the root README and shared/:
+    # a broken link in a kit's readme.md is as bad as one in the root README.
+    for path in sorted(ROOT.rglob("*.md")):
+        if ".git" in path.parts or not path.is_file():
+            continue
+        check_links(path)
     for path in (ROOT / "shared").rglob("*.md"):
         check_agent_workflow_refs(path)
     if errors:
         print("\n".join(errors))
         print(f"FAILED: {len(errors)} errors")
         return 1
-    print(f"OK: kit is consistent; {len(canonical)} skills x {len(SETS)} tools")
+    print(f"OK: kit is consistent; {len(canonical)} skills x {len(SETS)} tools, opencode checked separately")
     return 0
 
 

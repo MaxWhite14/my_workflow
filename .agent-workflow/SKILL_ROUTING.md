@@ -75,7 +75,9 @@ privileges. Install one only on the user's request or with authorization for it.
 | Web/app UI, landing page, styling, design system, visual polish | frontend-design (reads `.agent-workflow/profiles/frontend.md`) |
 | Diagrams, slide decks, other visual artifacts | frontend-design; a vetted external diagram/slides skill if installed |
 | Rewriting or reviewing user-facing prose: docs, README, replies, PR text | prose |
-| Explaining an unfamiliar codebase or change impact | scouts per SWARM.md; an existing vetted code-graph tool if useful |
+| Explaining a technical thing on request, in plain language | humanize |
+| Explaining an unfamiliar codebase or change impact | code-map first, then scouts per SWARM.md |
+| Any non-trivial change, before planning | code-map: every agent reads through the same map |
 
 ## ML / DE / DS / agent backend routing
 Read `.agent-workflow/profiles/ml-backend.md` when the task involves model behavior, data pipelines,
@@ -87,7 +89,7 @@ experiments, stateful agent services or their reliability.
 | Async workers, DB/Redis, retries, concurrency, API/service contracts | backend-integration |
 | Missing trace context, unknown latency/token cost, hard-to-localize agent failure | agent-observability |
 | Schema/ETL changes, normalization, event replay, data leakage or reproducibility | data-contracts |
-| Unknown cross-module callers or impact in a complex repository | Existing compatible Graphify, if useful |
+| Unknown cross-module callers or impact in a complex repository | code-map; add an installed code-graph tool when the map is not enough |
 | Hugging Face dataset/model/training work | Matching enabled Hugging Face skill, if available |
 | Existing MLflow experiment/evaluation infrastructure | Matching enabled MLflow skill, if available |
 

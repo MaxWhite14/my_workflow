@@ -28,6 +28,12 @@ checks for a code or config change; the core rules there still apply.
 - Use integration tests for changed component/API/database contracts and E2E for
   affected critical user paths where appropriate. Line coverage is diagnostic;
   follow existing thresholds, but never equate 100% coverage with correctness.
+- A change to what the user sees is confirmed by running the application, not by
+  a unit test alone: a passing test suite proves the code, not the screen. Where
+  the change is visual, capture a screenshot or run the relevant E2E path. If no
+  way to run the application is available, record the visual criterion as Not run
+  and leave the task unverified — a UI change verified only by unit tests is not
+  done.
 - Documentation-only changes need relevant content/link checks, not application
   tests or builds unless executable examples or generation are affected.
 - Non-code tasks (research, writing, analysis, artifacts): claims cite their

@@ -2,12 +2,44 @@
   "checks": [
     {
       "id": "validate-kit",
-      "command": ["python3", "-B", "validate_kit.py"],
+      "command": [
+        "python3",
+        "-B",
+        "validate_kit.py"
+      ],
       "cwd": "."
     },
     {
       "id": "unit",
-      "command": ["python3", "-B", "-m", "unittest", "discover", "-s", "tests", "-q"],
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-q"
+      ],
+      "cwd": "."
+    },
+    {
+      "id": "evals",
+      "command": [
+        "python3",
+        "-B",
+        "evals/run.py",
+        "--check"
+      ],
+      "cwd": "."
+    },
+    {
+      "id": "code-map",
+      "command": [
+        "python3",
+        "-B",
+        "evals/check_code_map.py"
+      ],
       "cwd": "."
     }
   ]

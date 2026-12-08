@@ -5,12 +5,15 @@ import fnmatch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+# Single source of adapter folders. validate_kit.py and the tests read this instead
+# of keeping their own copy of the list; adding an adapter is a one-line change here.
 SETS = {
     "claude": "claude_code_workflow",
     "cursor": "cursor_workflow",
     "codex": "codex_workflow",
     "zcode": "glm_workflow",
 }
+ADAPTERS = SETS
 SCRATCH = ("*.swp", "*~", ".#*", "*.orig", "*.rej", ".DS_Store", "*.pyc")
 
 
@@ -230,7 +233,18 @@ limited and they do not enforce application tests or prove semantic correctness.
             )
         files[base / "readme.md"] = install.encode()
         files[base / "PROMPT_TO_INSTALL.md"] = (
-            f"# Install {tool}\n\n```text\nFind the supplied {folder} folder (its location may vary). Read its\n"
+            f"# Install {tool}\n\n"
+            "With the full kit, one command does it:\n\n"
+            "```sh\n"
+            f"python3 -B kit/install.py --target <project> --adapter {tool}\n"
+            "```\n\n"
+            "It writes only the files listed in its report, records what it wrote in\n"
+            "`.agent-workflow/kit.json`, and never overwrites a file the project\n"
+            "already had: those are reported as conflicts and left alone. A second\n"
+            "run changes nothing. Add `--dry-run` to see the plan without writing.\n\n"
+            "With a standalone kit (no `kit/` folder), tell the agent:\n\n"
+            "```text\n"
+            f"Find the supplied {folder} folder (its location may vary). Read its\n"
             "common/INSTALL.md and readme.md, then install into the target project,\n"
             "following its mappings, migration and preservation rules. Configure project\n"
             "checks from actual manifests/CI. Report unresolved setup concisely.\n```\n"
@@ -238,9 +252,62 @@ limited and they do not enforce application tests or prove semantic correctness.
     return files
 
 
+def installed_files(root=ROOT):
+    """Map the kit's own installed copy (.agent-workflow/, .agents/, ...) to its bytes.
+
+    This repository uses its own Codex installation, so the installed copy has to
+    follow the sources like the generated kits do. Without this it drifts silently:
+    a change lands in codex_workflow/common/ but not in .agent-workflow/.
+
+    Returns nothing when this kit is not self-installed (a copy of the kit, or a
+    project that only consumes it): then there is no installed copy to follow.
+    """
+    if not (root / ".agent-workflow").is_dir() or not (root / ".agents").is_dir():
+        return {}
+    codex = root / SETS["codex"]
+    files = {}
+    for source in sources(codex / "common"):
+        files[root / ".agent-workflow" / source.relative_to(codex / "common")] = source.read_bytes()
+    for source in sources(codex / "skills_folder"):
+        files[root / ".agents/skills" / source.relative_to(codex / "skills_folder")] = source.read_bytes()
+    for source in sources(codex / "scripts_folder"):
+        files[root / ".codex/scripts" / source.relative_to(codex / "scripts_folder")] = source.read_bytes()
+    files[root / "DEFINITION_OF_DONE.md"] = (codex / "DEFINITION_OF_DONE.md").read_bytes()
+    return files
+
+
+def merge_agent_instructions(root, generated):
+    """Keep the project's own AGENTS.md section under the generated instructions.
+
+    AGENTS.md is generated first and then extended by this repository with a
+    "This repository" section. Replacing the whole file would delete it; keeping
+    the old file would freeze the generated part. So: new prefix, old tail.
+
+    Returns None when the file was hand-edited and cannot be merged safely.
+    """
+    path = root / "AGENTS.md"
+    if not path.exists():
+        return generated
+    current = path.read_bytes()
+    if current == generated:
+        return generated
+    previous = expected_files(root).get(root / SETS["codex"] / "AGENTS.md", b"")
+    if previous and current.startswith(previous):
+        return generated + current[len(previous):]
+    return generated if current.startswith(generated) else None
+
+
 def sync(root=ROOT, check=True):
     """Return drifted/orphaned paths; unless check, rewrite drift and prune orphans."""
     expected = expected_files(root)
+    # The installed copy follows the same sources, with AGENTS.md merged rather
+    # than overwritten so the repository section survives.
+    installed = installed_files(root)
+    if installed:
+        agents = merge_agent_instructions(root, expected.get(root / SETS["codex"] / "AGENTS.md", b""))
+        if agents is not None:
+            installed[root / "AGENTS.md"] = agents
+        expected.update(installed)
     different = []
     for path, content in expected.items():
         if not path.exists() or path.read_bytes() != content:

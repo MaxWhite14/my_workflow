@@ -1,6 +1,7 @@
 ---
 name: browse
 description: "Researches current approaches for a development decision from authoritative sources and recommends one. Use when the user asks to research or compare options before deciding; it does not implement."
+compatibility: "Requires network access and a fetch tool in the host."
 ---
 
 # browse

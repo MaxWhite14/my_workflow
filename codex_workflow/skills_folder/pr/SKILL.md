@@ -1,6 +1,7 @@
 ---
 name: pr
 description: "Prepares a concise PR description and readiness assessment from implemented changes and verification evidence. Use when the user asks for PR text or readiness; for reviewing the diff use pr-review."
+compatibility: "Requires a git remote and permission to push."
 ---
 
 # pr

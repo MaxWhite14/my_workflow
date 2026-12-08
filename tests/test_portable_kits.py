@@ -13,7 +13,7 @@ syncer = load_module(KIT_ROOT / "sync_kit.py", "portable_sync")
 
 class PortableKits(unittest.TestCase):
     def test_each_standalone_kit_has_working_runner_and_instruction_targets(self):
-        for name in ("codex_workflow", "claude_code_workflow", "cursor_workflow", "glm_workflow"):
+        for name in syncer.ADAPTERS.values():
             with self.subTest(kit=name), tempfile.TemporaryDirectory() as tmp:
                 project = Path(tmp)
                 source = KIT_ROOT / name
@@ -155,18 +155,74 @@ class SyncGeneration(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("keep\n")
         report = syncer.sync(self.root, check=True)
-        for tool in ("claude_code_workflow", "cursor_workflow", "codex_workflow", "glm_workflow"):
+        for tool in syncer.ADAPTERS.values():
             self.assertIn(f"{tool}/skills_folder/{self.skill}/SKILL.md (orphan)", report)
         self.assertIn(f"codex_workflow/skills_folder/{self.skill}/agents/openai.yaml (orphan)", report)
         self.assertIn("codex_workflow/scripts_folder/old_tool.py (orphan)", report)
         self.assertTrue(stale_script.exists())
         syncer.sync(self.root, check=False)
         self.assertEqual(syncer.sync(self.root, check=True), [])
-        for tool in ("claude_code_workflow", "cursor_workflow", "codex_workflow", "glm_workflow"):
+        for tool in syncer.ADAPTERS.values():
             self.assertFalse((self.root / tool / "skills_folder" / self.skill).exists())
         self.assertFalse(stale_script.exists())
         for path in keep:
             self.assertTrue(path.exists(), path)
+
+
+class SelfInstalledCopy(unittest.TestCase):
+    """The kit's own installed copy follows the sources; a plain copy does not."""
+
+    def make_root(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        for name in ("codex_workflow", "claude_code_workflow", "cursor_workflow",
+                     "glm_workflow", "shared"):
+            shutil.copytree(KIT_ROOT / name, root / name,
+                            ignore=shutil.ignore_patterns("__pycache__", ".DS_Store"))
+        for name in ("VERSION", "README.md", "sync_kit.py"):
+            shutil.copy(KIT_ROOT / name, root / name)
+        syncer.sync(root, check=False)
+        return root
+
+    def install_self(self, root):
+        (root / ".agent-workflow").mkdir()
+        (root / ".agents").mkdir()
+        for source in (root / "codex_workflow/common").rglob("*"):
+            if source.is_file():
+                target = root / ".agent-workflow" / source.relative_to(root / "codex_workflow/common")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(source, target)
+        shutil.copytree(root / "codex_workflow/skills_folder", root / ".agents/skills")
+        shutil.copy(root / "codex_workflow/AGENTS.md", root / "AGENTS.md")
+        with (root / "AGENTS.md").open("a") as handle:
+            handle.write("\n## This repository\n\nproject notes\n")
+
+    def test_a_stale_installed_file_is_reported_and_repaired(self):
+        root = self.make_root()
+        self.install_self(root)
+        stale = root / ".agent-workflow/MEMORY.md"
+        stale.write_text(stale.read_text() + "\nstale line\n")
+        self.assertIn(".agent-workflow/MEMORY.md", syncer.sync(root, check=True))
+        syncer.sync(root, check=False)
+        self.assertNotIn("stale line", stale.read_text())
+        self.assertEqual(syncer.sync(root, check=True), [])
+
+    def test_the_project_section_of_agents_md_survives_regeneration(self):
+        root = self.make_root()
+        self.install_self(root)
+        syncer.sync(root, check=False)
+        text = (root / "AGENTS.md").read_text()
+        self.assertIn("## This repository", text)
+        self.assertIn("project notes", text)
+        # and the generated part is still on top of it
+        self.assertTrue(text.startswith((root / "codex_workflow/AGENTS.md").read_text()[:200]))
+
+    def test_a_copy_without_an_installation_is_left_alone(self):
+        root = self.make_root()
+        self.assertEqual(syncer.sync(root, check=True), [])
+        self.assertFalse((root / ".agent-workflow").exists())
+        self.assertFalse((root / "AGENTS.md").exists())
 
 
 if __name__ == "__main__":

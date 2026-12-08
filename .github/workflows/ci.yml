@@ -12,16 +12,24 @@ permissions:
 jobs:
   validate-kit:
     # The kit's own dog food: consistency check + script sanity.
+    # 3.9 is the oldest supported version (pyproject.toml requires-python) and
+    # 3.12 is the current one: a construct valid only in newer Python fails here.
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.9', '3.12']
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
-          python-version: '3.x'
+          python-version: ${{ matrix.python-version }}
       - name: validate kit consistency
         run: python3 validate_kit.py
       - name: run kit tests
         run: python3 -m unittest discover -s tests -v
+      - name: run skill evals
+        run: python3 -B evals/run.py --check
       - name: compile python scripts
         run: python3 -m py_compile $(git ls-files '*.py')
       - name: shell syntax

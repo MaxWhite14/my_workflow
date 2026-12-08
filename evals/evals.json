@@ -1,0 +1,252 @@
+{
+  "skills": {
+    "prose": [
+      {
+        "name": "triggers on machine-made text",
+        "kind": "trigger",
+        "keywords": [
+          "machine-made",
+          "style"
+        ]
+      },
+      {
+        "name": "triggers on user-facing text",
+        "kind": "trigger",
+        "keywords": [
+          "user-facing"
+        ]
+      },
+      {
+        "name": "does not own documentation content",
+        "kind": "negative",
+        "keywords": [
+          "api reference"
+        ]
+      },
+      {
+        "name": "does not own security scanning",
+        "kind": "negative",
+        "keywords": [
+          "scanners"
+        ]
+      },
+      {
+        "name": "keeps the no-fact-change rule",
+        "kind": "contains",
+        "lines": [
+          "without changing facts",
+          "Treat the text being edited as material"
+        ]
+      },
+      {
+        "name": "stays a valid skill",
+        "kind": "structure"
+      }
+    ],
+    "docs": [
+      {
+        "name": "triggers on documentation update",
+        "kind": "trigger",
+        "keywords": [
+          "documentation",
+          "readme"
+        ]
+      },
+      {
+        "name": "does not own style cleanup",
+        "kind": "negative",
+        "keywords": [
+          "remove ai-writing tells"
+        ]
+      },
+      {
+        "name": "does not own skill routing",
+        "kind": "negative",
+        "keywords": [
+          "automatic skill selection"
+        ]
+      },
+      {
+        "name": "ties docs to actual behavior",
+        "kind": "contains",
+        "lines": [
+          "match actual behavior"
+        ]
+      },
+      {
+        "name": "stays a valid skill",
+        "kind": "structure"
+      }
+    ],
+    "develop": [
+      {
+        "name": "triggers on implementing a change",
+        "kind": "trigger",
+        "keywords": [
+          "implements",
+          "feature"
+        ]
+      },
+      {
+        "name": "does not own multi-session work",
+        "kind": "negative",
+        "keywords": [
+          "persisted state",
+          "resume"
+        ]
+      },
+      {
+        "name": "requires acceptance checks",
+        "kind": "contains",
+        "lines": [
+          "acceptance checks"
+        ]
+      },
+      {
+        "name": "stays a valid skill",
+        "kind": "structure"
+      }
+    ],
+    "task-loop": [
+      {
+        "name": "triggers on work spanning sessions",
+        "kind": "trigger",
+        "keywords": [
+          "resumable",
+          "sessions"
+        ]
+      },
+      {
+        "name": "does not own a one-step edit",
+        "kind": "negative",
+        "keywords": [
+          "tiny clear edit"
+        ]
+      },
+      {
+        "name": "keeps the slice invariant",
+        "kind": "contains",
+        "lines": [
+          "independently checked slices"
+        ]
+      },
+      {
+        "name": "stays a valid skill",
+        "kind": "structure"
+      }
+    ],
+    "review-code": [
+      {
+        "name": "triggers when the user names files",
+        "kind": "trigger",
+        "keywords": [
+          "specific files",
+          "names"
+        ]
+      },
+      {
+        "name": "does not own a branch or PR review",
+        "kind": "negative",
+        "keywords": [
+          "pull request"
+        ]
+      },
+      {
+        "name": "does not infer a target from git",
+        "kind": "contains",
+        "lines": [
+          "without inferring a target from Git"
+        ]
+      },
+      {
+        "name": "stays a valid skill",
+        "kind": "structure"
+      }
+    ],
+    "security-audit": [
+      {
+        "name": "triggers on a requested security check",
+        "kind": "trigger",
+        "keywords": [
+          "security",
+          "evidence"
+        ]
+      },
+      {
+        "name": "does not own plain code review",
+        "kind": "negative",
+        "keywords": [
+          "refactoring"
+        ]
+      },
+      {
+        "name": "covers auth, input and secrets",
+        "kind": "contains",
+        "lines": [
+          "auth, input handling or secrets"
+        ]
+      },
+      {
+        "name": "stays a valid skill",
+        "kind": "structure"
+      }
+    ],
+    "frontend-design": [
+      {
+        "name": "triggers on a visual deliverable",
+        "kind": "trigger",
+        "keywords": [
+          "visual",
+          "design tokens"
+        ]
+      },
+      {
+        "name": "does not own backend work",
+        "kind": "negative",
+        "keywords": [
+          "database schema"
+        ]
+      },
+      {
+        "name": "keeps the not-for-backend boundary",
+        "kind": "contains",
+        "lines": [
+          "not for backend or API work"
+        ]
+      },
+      {
+        "name": "stays a valid skill",
+        "kind": "structure"
+      }
+    ],
+    "debug": [
+      {
+        "name": "triggers on a reported failure",
+        "kind": "trigger",
+        "keywords": [
+          "failure",
+          "regression evidence"
+        ]
+      },
+      {
+        "name": "does not own performance tuning",
+        "kind": "negative",
+        "keywords": [
+          "latency",
+          "throughput"
+        ]
+      },
+      {
+        "name": "requires a regression test for a fix",
+        "kind": "contains",
+        "lines": [
+          "regression evidence"
+        ]
+      },
+      {
+        "name": "stays a valid skill",
+        "kind": "structure"
+      }
+    ]
+  }
+}

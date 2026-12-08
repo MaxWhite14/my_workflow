@@ -1,6 +1,7 @@
 ---
 name: release
 description: "Prepares an authorized release with version, changelog and verified readiness. Use when the user asks to cut or prepare a release; for PR text use pr, for pipelines use ci-cd."
+compatibility: "Requires a git remote and permission to tag and push."
 ---
 
 # release

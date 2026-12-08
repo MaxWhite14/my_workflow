@@ -132,7 +132,8 @@ def main():
     parser.add_argument("--flash-model", default=os.environ.get("FLASH_MODEL", "zai-coding-plan/glm-5.3-flash"))
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--brief", type=Path, help="Submit a brief in JSON event mode instead of opening the TUI")
-    action.add_argument("--print-config", action="store_true", help="Print the generated configuration and exit")
+    action.add_argument("--print-config", action="store_true",
+                        help="Print the generated configuration and exit (v2 schema is assumed without OpenCode on PATH)")
     action.add_argument("--debug-agent", choices=(PLANNER, SOL, GLM, COORDINATOR, *WORKERS))
     args = parser.parse_args()
     models = (args.astra_model, args.sol_model, args.glm_model, args.flash_model)
@@ -141,17 +142,23 @@ def main():
     entry = PLANNER if args.entry == "astra" else COORDINATOR
     if os.environ.get("OPENCODE_CONFIG_CONTENT"):
         parser.error("Unset the existing OPENCODE_CONFIG_CONTENT before running this workflow.")
-    executable = shutil.which("opencode")
-    if not executable:
-        parser.error("OpenCode is missing from PATH.")
     try:
-        major = opencode_major(executable)
         config = configuration(*models, entry)
         model = config["agent"][entry]["model"]
+        executable = shutil.which("opencode")
+        if not executable and not args.print_config:
+            parser.error("OpenCode is missing from PATH.")
+        # print-config is a pure print and must work without the app installed: the real
+        # major cannot be probed then, so the current OpenCode 2 schema is assumed.
+        major = opencode_major(executable) if executable else 2
         if major == 2:
             config = v2_configuration(config, model)
         config = json.dumps(config, ensure_ascii=False)
         if args.print_config:
+            if not executable:
+                print("OpenCode is missing from PATH: printed the OpenCode 2 schema. "
+                      "Install OpenCode and rerun --print-config for its actual schema.",
+                      file=sys.stderr)
             print(config)
             return
         workspace = args.dir.expanduser().resolve(strict=True)

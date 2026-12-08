@@ -44,8 +44,9 @@ This project develops the workflow kit and also uses its Codex installation.
 Edit shared/ for common policies and skills, sync_kit.py for generated adapters,
 claude_code_workflow/scripts_folder/ for shared security scripts, and
 glm_workflow/agents_folder/ for the ZCode worker roles.
-Run `python3 -B sync_kit.py --write` after canonical changes, then refresh the
-installed copies using INSTALL.md, preserving this section and checks.json.
+Run `python3 -B sync_kit.py --write` after canonical changes: it regenerates the
+adapters and refreshes the installed copies (.agent-workflow/, .agents/skills/,
+.codex/scripts/) in the same run. This section and checks.json are preserved.
 Run `python3 -B .agent-workflow/scripts/run_checks.py` for the local required set.
 Existing CI also performs Python/shell syntax and security checks; local success
 does not establish CI success. Never run a build just for instruction edits.

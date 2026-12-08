@@ -33,3 +33,25 @@ durable facts, archiving tasks or preparing a handoff.
 - Local notes do not travel to a new clone. For cross-machine handoff, explicitly
   prepare a sanitized shared handoff when requested; do not publish local notes
   or unignore legacy memory wholesale.
+
+## Rule revision
+A rule is a cost paid on every session, so it needs a reason to exist and a way
+to leave. No periodic review: reviews without a trigger do not happen. Instead,
+run this check at the moment it matters — before adding a rule, before removing
+one, and when a rule is blamed for a bad outcome.
+
+- Before adding a rule, name the failure it prevents. If you cannot name one, the
+  rule is a preference, not a control: do not add it.
+- Before removing or weakening a rule, check whether it still fires. Look for the
+  last case where it changed the outcome, in the task notes or the session
+  transcript. A rule that has not fired in recorded memory is a candidate for
+  removal, not a reason to keep it.
+- When a rule is blamed for a bad outcome, decide which: the rule is wrong, or it
+  was not applied. Rewriting a correct rule that was skipped does not fix the
+  skip, and usually costs more than the original failure.
+- Record the decision in `decisions/` when the change is deliberate, including a
+  decision not to add a rule. See `QUALITY.md` for the record format.
+
+Evidence comes from what is already recorded: task files, checkpoint notes, and
+session transcripts the host keeps. Do not build a separate collection mechanism
+for this, and do not store transcripts in project memory.

@@ -2,7 +2,67 @@
 
 Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not projects that install it.
 
-## Unreleased
+## [2.8.0] — 2026-12-08
+
+- Reply format. WORKFLOW.md gains three rules: the first line of a reply is the action
+  or the result, never the context, and a command, path or snippet goes first; a reply
+  ends with one concrete step the reader can take in under two minutes, or says that
+  nothing is left; multi-step work names where things stand ("step 3 of 5 done: schema
+  updated. Next: backfill the column."). Adapted from the `i-have-adhd` skill
+  (github.com/ayghri/i-have-adhd); time estimates, the five-bullet limit and the
+  persistence mode were not taken.
+
+- Write for the reader's time, always. Comments, reports, commit messages, docs and
+  replies lead with the result, one idea per sentence, without filler openers or a
+  restatement of the question. A reply expands only when the user asks to explain
+  something, and then uses `humanize`.
+
+- Plans and reports name places. Every plan item has the form
+  `path/to/file.py:123 — what changes and why here`, with line numbers from files that
+  were opened; a plan item without a location is a guess. Before the plan the code is
+  read through the project's code map. A report answers each plan item with its
+  location. WORK.md adds the smallest-change rule: no renaming unrelated names, no
+  reformatting untouched lines, no "while I am here" refactors; a wider change is a
+  separate task with its own approval.
+
+- New skills `code-map` and `humanize` (30 skills). `code-map` builds and keeps current
+  a map of the codebase in `.project-context/code-map.md` so agents locate code without
+  reading everything; `humanize` explains a technical thing in plain language on
+  request. SKILL_ROUTING.md routes both.
+
+- Skill evals. `evals/run.py --check` runs the cases of `evals/evals.json` (35 cases for
+  8 skills: `trigger`, `negative`, `contains`, `structure`) offline against a skill's
+  frontmatter and required lines. It checks the structure of a skill, not the quality
+  of answers. QUALITY.md: a change to a skill's text is unverified until its evals pass.
+
+- Code map check. `evals/check_code_map.py` compares the `built against <hash>` header
+  of the code map with HEAD and fails when the map is stale or damaged. `checks.json`
+  and CI gain the `evals` and `code-map` checks.
+
+- Decision registry. `shared/decisions/` records why each rule exists and what would
+  change it, with a `declined/` folder for proposals that were not taken (four records,
+  two declined). MEMORY.md gains "Rule revision": a rule needs the failure it prevents
+  and a way to leave.
+
+- Installer. `python3 -B kit/install.py --target <project> --adapter <tool>` installs
+  one adapter idempotently (`--dry-run`, `--json`); every file is recorded with sha256
+  in `.agent-workflow/kit.json`, and a file the user changed is not overwritten but
+  reported as a conflict. `opencode` is the fifth adapter. README.md is restructured
+  around the installer; the new HOW_IT_WORKS.md explains the mechanics.
+
+- Kit tooling. `sync_kit.py` regenerates the adapters and refreshes the kit's own
+  installed copies, preserving the "This repository" section of AGENTS.md.
+  `validate_kit.py` checks the optional `compatibility:` frontmatter field of the Agent
+  Skills specification (six skills declare it), raises the description limit to 1024
+  characters, checks the OpenCode adapter and links in every root markdown file.
+  `opencode_workflow/run.py` prints its config without `opencode` on PATH. CI runs on
+  Python 3.9 and 3.12 and adds the skill evals; `pyproject.toml` declares the project
+  metadata. 217 tests (183 before).
+
+- Verification and installation rules. VERIFICATION.md: a change to what the user sees
+  is confirmed by running the application, not by a unit test alone. INSTALL.md asks for
+  both CI templates, `quality.yml` and the security workflow, and leaves existing CI
+  alone.
 
 - Parallel developers in the OpenCode coordinator. `glm-coordinator.md` now cuts a
   stage into slices with disjoint file sets and launches one developer per slice in

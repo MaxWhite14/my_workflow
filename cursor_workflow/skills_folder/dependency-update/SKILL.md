@@ -1,6 +1,7 @@
 ---
 name: dependency-update
 description: "Updates requested dependencies with compatibility, lockfile and security verification. Use when the user asks to upgrade or add packages; for a security audit without upgrades use security-audit."
+compatibility: "Requires a package manager and network access."
 ---
 
 # dependency-update

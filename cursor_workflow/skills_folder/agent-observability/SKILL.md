@@ -1,6 +1,7 @@
 ---
 name: agent-observability
 description: "Traces and diagnoses LLM/agent execution across model calls, retrieval, tools and workers, measuring latency, usage and failure paths. Use when observability is missing or an agent incident needs trace evidence."
+compatibility: "Requires access to the host's trace or log output."
 ---
 
 # Agent observability

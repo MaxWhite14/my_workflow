@@ -37,7 +37,7 @@ python3 -B kit/install.py --target "/path/to/project" --adapter codex --dry-run
 
 ### Antigravity CLI
 
-Откройте целевой проект и запустите `agy` или `agy-fin`, если CLI уже настроен через этот лаунчер. Установщик размещает роли в `.agents/agents/<имя>/agent.md`. У `coordinator` задан уровень `pro`, у `scout`, `developer` и `checker` — `flash`. Конкретную модель для каждого уровня выбирает Antigravity.
+Откройте целевой проект и запустите `agy` или `agy-fin`, если CLI уже настроен через этот лаунчер. Установщик размещает роли в `.agents/agents/<имя>/agent.md`. Координатор использует `model: inherit` и наследует модель родительской сессии. У `scout`, `developer` и `checker` задан уровень `flash`.
 
 ### OpenCode
 

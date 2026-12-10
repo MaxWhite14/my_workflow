@@ -126,10 +126,9 @@ def expected_files(root=ROOT):
                 "one turn run in parallel. Delegate substantive work by default: the head cuts\n"
                 "the approved stage into atoms with disjoint files and hands one to each worker.\n"
                 "The head keeps scope, integration, final verification and the reply.\n"
-                "Two model tiers are fixed by this kit: the coordinator runs on `pro` (Neon/Carbon),\n"
-                "scout, developer and checker run on `flash` (Hydrogen). Each role names its\n"
-                "own `model:` tier in its frontmatter, so the choice survives a change of the session\n"
-                "model. Their contract is `.agent-workflow/SWARM.md`.\n"
+                "The coordinator uses `inherit` to follow the parent session model.\n"
+                "The scout, developer and checker use `flash`.\n"
+                "Their contract is `.agent-workflow/SWARM.md`.\n"
             )).encode()
         else:
             files[base / "rules_folder/00-global.mdc"] = (

@@ -12,7 +12,7 @@ SETS = {
     "cursor": "cursor_workflow",
     "codex": "codex_workflow",
     "zcode": "glm_workflow",
-    "gemini": "gemini_workflow",
+    "antigravity": "antigravity_workflow",
 }
 ADAPTERS = SETS
 SCRATCH = ("*.swp", "*~", ".#*", "*.orig", "*.rej", ".DS_Store", "*.pyc")
@@ -117,17 +117,17 @@ def expected_files(root=ROOT):
                 "`.zcode/agents/`; their contract is `.agent-workflow/SWARM.md`. Follow the\n"
                 "model rules, exceptions and host limits there.\n"
             )).encode()
-        elif tool == "gemini":
-            files[base / "GEMINI.md"] = (adapter + (
-                "\n## Delegation in Gemini CLI\n\n"
-                "This section is for Gemini CLI sessions; other tools follow their own adapter.\n"
-                "Subagents are `.gemini/agents/*.md`, called with `invoke_agent`; calls made in\n"
+        elif tool == "antigravity":
+            files[base / "AGENTS.md"] = (adapter + (
+                "\n## Delegation in Antigravity CLI\n\n"
+                "This section is for Antigravity CLI sessions; other tools follow their own adapter.\n"
+                "Subagents are `.agents/agents/<name>/agent.md`, called with `invoke_subagent`; calls made in\n"
                 "one turn run in parallel. Delegate substantive work by default: the head cuts\n"
                 "the approved stage into atoms with disjoint files and hands one to each worker.\n"
                 "The head keeps scope, integration, final verification and the reply.\n"
-                "Two models are fixed by this kit: the coordinator runs on `gemini-4-neon`,\n"
-                "scout, developer and checker run on `gemini-4-hydrogen`. Each role names its\n"
-                "own `model:` in its frontmatter, so the choice survives a change of the session\n"
+                "Two model tiers are fixed by this kit: the coordinator runs on `pro` (Neon/Carbon),\n"
+                "scout, developer and checker run on `flash` (Hydrogen). Each role names its\n"
+                "own `model:` tier in its frontmatter, so the choice survives a change of the session\n"
                 "model. Their contract is `.agent-workflow/SWARM.md`.\n"
             )).encode()
         else:
@@ -137,17 +137,17 @@ def expected_files(root=ROOT):
         skill_dir = {
             "claude": ".claude/skills", "cursor": ".cursor/skills",
             "codex": ".agents/skills", "zcode": ".zcode/skills",
-            "gemini": ".gemini/skills",
+            "antigravity": ".agents/skills",
         }[tool]
         script_dir = {
             "claude": ".claude/scripts", "cursor": ".cursor/scripts",
             "codex": ".codex/scripts", "zcode": ".zcode/scripts",
-            "gemini": ".gemini/scripts",
+            "antigravity": ".agents/scripts",
         }[tool]
         entry = {
             "claude": "CLAUDE.md", "cursor": ".cursor/rules/00-global.mdc",
             "codex": "AGENTS.md", "zcode": "AGENTS.md",
-            "gemini": "GEMINI.md",
+            "antigravity": "AGENTS.md",
         }[tool]
         source_entry = "rules_folder/00-global.mdc" if tool == "cursor" else entry
         install = f'''# Installation: {tool}

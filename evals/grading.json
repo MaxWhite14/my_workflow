@@ -1,0 +1,32 @@
+{
+  "develop": {
+    "passed": 3,
+    "total": 4,
+    "cases": [
+      {
+        "case": "triggers on implementing a change",
+        "kind": "trigger",
+        "ok": true,
+        "detail": "description covers implements, feature"
+      },
+      {
+        "case": "does not own multi-session work",
+        "kind": "negative",
+        "ok": true,
+        "detail": "description does not claim persisted state, resume"
+      },
+      {
+        "case": "requires acceptance checks",
+        "kind": "contains",
+        "ok": true,
+        "detail": "1 required lines present"
+      },
+      {
+        "case": "stays a valid skill",
+        "kind": "structure",
+        "ok": false,
+        "detail": "missing frontmatter"
+      }
+    ]
+  }
+}

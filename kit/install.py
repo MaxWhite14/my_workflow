@@ -36,8 +36,9 @@ ADAPTERS = {
     # ships that generator and its prompts instead of a host-specific layout.
     "opencode": {"folder": "opencode_workflow", "skills": None,
                  "scripts": None, "entry": None},
-    "gemini": {"folder": "gemini_workflow", "skills": ".gemini/skills",
-               "scripts": ".gemini/scripts", "entry": "GEMINI.md"},
+    # Antigravity reads agents from .agents/agents/<name>/agent.md, not .gemini/agents/.
+    "antigravity": {"folder": "antigravity_workflow", "skills": ".agents/skills",
+                    "scripts": ".agents/scripts", "entry": "AGENTS.md"},
 }
 
 # Paths a project owns: never overwritten once the project has its own version.
@@ -101,13 +102,16 @@ def plan(adapter, kit=KIT):
     for source in sorted((base / "scripts_folder").rglob("*")):
         if source.is_file():
             add(source, Path(spec["scripts"]) / source.relative_to(base / "scripts_folder"))
-    # ZCode ships worker roles; Claude's agents_folder is an optional library.
+    # Antigravity ships worker roles as .agents/agents/<name>/agent.md; Claude's
+    # agents_folder is an optional library.
     roles = base / "agents_folder"
-    if roles.is_dir() and adapter in {"zcode", "gemini"}:
+    if roles.is_dir() and adapter in {"zcode", "antigravity"}:
         for source in sorted(roles.glob("*.md")):
             if source.name != "README.md":
-                add(source, Path(".zcode/agents" if adapter == "zcode" else ".gemini/agents")
-                    / source.name)
+                if adapter == "antigravity":
+                    add(source, Path(".agents/agents") / source.stem / "agent.md")
+                else:
+                    add(source, Path(".zcode/agents") / source.name)
     if adapter == "claude":
         swarm = sorted(roles.glob("swarm-*.md")) if roles.is_dir() else []
         for source in swarm:

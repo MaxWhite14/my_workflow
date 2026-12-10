@@ -15,12 +15,13 @@ Use `DEFINITION_OF_DONE.md` for completion; do not print its checklist.
 
 ## Plan first
 
-Before a task above one step, show a short plan and wait for the user's
-approval. Then work one stage at a time: do not act on findings made on
-the way; at the end of the stage report what is done, the findings with a
-proposal for each, your questions, and ask before the next stage. Stop at
-once only when the direction changes. Details:
-`.agent-workflow/WORKFLOW.md`, "Plan, approval and checkpoints".
+Answer questions and status requests directly. Treat approvals, clarifications
+and in-scope corrections as part of the active task.
+Show a short plan when asked or when a new task requires several steps.
+For implementation, wait for the user's approval and work one stage at a time.
+During a stage, do not act on findings outside its scope.
+Collect findings along the way and report them with the stage results. Follow the
+approval and checkpoint rules in `.agent-workflow/WORKFLOW.md`.
 
 ## Delegation in Gemini CLI
 

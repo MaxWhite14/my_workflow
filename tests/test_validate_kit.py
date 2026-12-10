@@ -34,7 +34,7 @@ class MutatedKit(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         for name in ("claude_code_workflow", "cursor_workflow", "codex_workflow", "glm_workflow",
-                     "opencode_workflow", "shared"):
+                     "opencode_workflow", "gemini_workflow", "shared"):
             shutil.copytree(KIT_ROOT / name, self.root / name,
                             ignore=shutil.ignore_patterns(".DS_Store", "__pycache__"))
         for name in ("VERSION", "CHANGELOG.md", "LICENSE", "README.md", "HOW_IT_WORKS.md",

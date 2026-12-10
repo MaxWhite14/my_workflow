@@ -75,12 +75,13 @@ def expected_files(root=ROOT):
             "When delegation is unavailable or disallowed, work sequentially.\n"
             "Use `DEFINITION_OF_DONE.md` for completion; do not print its checklist.\n"
             "\n## Plan first\n\n"
-            "Before a task above one step, show a short plan and wait for the user's\n"
-            "approval. Then work one stage at a time: do not act on findings made on\n"
-            "the way; at the end of the stage report what is done, the findings with a\n"
-            "proposal for each, your questions, and ask before the next stage. Stop at\n"
-            "once only when the direction changes. Details:\n"
-            "`.agent-workflow/WORKFLOW.md`, \"Plan, approval and checkpoints\".\n"
+            "Answer questions and status requests directly. Treat approvals, clarifications\n"
+            "and in-scope corrections as part of the active task.\n"
+            "Show a short plan when asked or when a new task requires several steps.\n"
+            "For implementation, wait for the user's approval and work one stage at a time.\n"
+            "During a stage, do not act on findings outside its scope.\n"
+            "Collect findings along the way and report them with the stage results. Follow the\n"
+            "approval and checkpoint rules in `.agent-workflow/WORKFLOW.md`.\n"
         )
         if tool == "claude":
             files[base / "CLAUDE.md"] = (adapter + "\n@.agent-workflow/WORKFLOW.md\n").encode()

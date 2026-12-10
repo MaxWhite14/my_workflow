@@ -42,9 +42,16 @@ code comments/docstrings, read `.agent-workflow/WORK.md`.
   the user gave in this conversation covering that action; memory notes are not it.
 
 ## Plan, approval and checkpoints
-The work loop for a task above one step (it changes files or configuration, or
-spends workers and checks). A one-step question or a read-only lookup is answered
-directly.
+Answer questions, explanations, read-only lookups and status requests directly.
+
+Show a short plan when the user asks for one or requests a new task that takes
+several steps to complete. Judge by what the user wants done. A question can
+also be a request to change something.
+
+Treat approvals, clarifications and in-scope corrections as part of the active
+task. After approval, continue with the agreed stage. Update the plan when
+the goal or scope materially changes.
+
 1. Request and plan. Before the first change, show a short plan: goal, the stages
    in order (what each one does), files, checks and open decisions. Wait for the
    user's approval; use the host's plan mode when it has one.

@@ -15,8 +15,8 @@ from pathlib import Path
 KIT_ROOT = Path(__file__).resolve().parent.parent
 RUN_PY = KIT_ROOT / "opencode_workflow" / "run.py"
 EXPECTED_AGENTS = (
-    "astra-planner", "sol-planner", "glm-planner", "glm-coordinator",
-    "flash-scout", "flash-developer", "flash-checker",
+    "astra-planner", "sol-planner", "glm-planner", "gemini-planner",
+    "glm-coordinator", "flash-scout", "flash-developer", "flash-checker",
 )
 
 
@@ -90,7 +90,18 @@ class GeneratedConfig(unittest.TestCase):
 
     def test_entry_selects_the_default_agent(self):
         self.assertEqual(self.config("--entry", "astra")["default_agent"], "astra-planner")
-        self.assertEqual(self.config("--entry", "glm")["default_agent"], "glm-coordinator")
+        self.assertEqual(self.config("--entry", "sol")["default_agent"], "sol-planner")
+        self.assertEqual(self.config("--entry", "glm")["default_agent"], "glm-planner")
+        self.assertEqual(self.config("--entry", "gemini")["default_agent"], "gemini-planner")
+
+    def test_preset_keeps_each_planner_on_its_own_provider(self):
+        agents = self.config("--provider", "gemini")["agents"]
+        self.assertEqual(agents["glm-planner"]["model"], "zai-coding-plan/glm-5.4")
+        self.assertEqual(agents["sol-planner"]["model"], "google/gemini-4-carbon")
+        self.assertEqual(agents["gemini-planner"]["model"], "google/gemini-4-neon")
+        self.assertEqual(agents["glm-coordinator"]["model"], "zai-coding-plan/glm-5.4")
+        for worker in ("flash-scout", "flash-developer", "flash-checker"):
+            self.assertEqual(agents[worker]["model"], "google/gemini-4-hydrogen")
 
     def test_model_flags_override_the_defaults(self):
         agents = self.config(

@@ -36,10 +36,25 @@ ADAPTERS = {
     # ships that generator and its prompts instead of a host-specific layout.
     "opencode": {"folder": "opencode_workflow", "skills": None,
                  "scripts": None, "entry": None},
+    "gemini": {"folder": "gemini_workflow", "skills": ".gemini/skills",
+               "scripts": ".gemini/scripts", "entry": "GEMINI.md"},
 }
 
-# Paths a project owns: never written, never counted as a conflict.
-PROJECT_OWNED = {"checks.json", "quality.yml"}
+# Paths a project owns: never overwritten once the project has its own version.
+# On a fresh install the kit still seeds checks.json, or run_checks.py has nothing
+# to read and fails on the first call.
+PROJECT_OWNED = {"quality.yml"}
+SEEDED = {"checks.json"}
+
+# Minimal project checks: the kit's own tests do not belong here, they test the kit.
+# A project fills this in with its own commands.
+CHECKS_TEMPLATE = {
+    "checks": [
+        {"id": "code-map",
+         "command": ["python3", "-B", ".agent-workflow/evals/check_code_map.py"],
+         "cwd": "."},
+    ],
+}
 
 
 def sha256(data):
@@ -57,12 +72,18 @@ def plan(adapter, kit=KIT):
         if source.is_file():
             files[Path(relative)] = source.read_bytes()
 
+    files[Path(".agent-workflow/checks.json")] = (json.dumps(CHECKS_TEMPLATE, indent=2) + "\n").encode()
+
     # Shared rules go to .agent-workflow/ for every adapter.
     for source in sorted((base / "common").rglob("*")):
         if source.is_file():
             name = source.relative_to(base / "common").as_posix()
             if name not in PROJECT_OWNED:
                 add(source, Path(".agent-workflow") / name)
+
+    # A project needs the map check even on a fresh install: run_checks.py reads
+    # checks.json on the first call, and the template above points at this file.
+    add(kit / "evals" / "check_code_map.py", ".agent-workflow/evals/check_code_map.py")
 
     # OpenCode carries no common/ folder: run.py generates the config from the
     # kit's own prompts, so the installer places the generator and its inputs.
@@ -82,10 +103,11 @@ def plan(adapter, kit=KIT):
             add(source, Path(spec["scripts"]) / source.relative_to(base / "scripts_folder"))
     # ZCode ships worker roles; Claude's agents_folder is an optional library.
     roles = base / "agents_folder"
-    if roles.is_dir() and adapter == "zcode":
+    if roles.is_dir() and adapter in {"zcode", "gemini"}:
         for source in sorted(roles.glob("*.md")):
             if source.name != "README.md":
-                add(source, Path(".zcode/agents") / source.name)
+                add(source, Path(".zcode/agents" if adapter == "zcode" else ".gemini/agents")
+                    / source.name)
     if adapter == "claude":
         swarm = sorted(roles.glob("swarm-*.md")) if roles.is_dir() else []
         for source in swarm:

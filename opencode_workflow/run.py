@@ -15,12 +15,16 @@ KIT = Path(__file__).resolve().parent
 PLANNER = "astra-planner"
 SOL = "sol-planner"
 GLM = "glm-planner"
+GEMINI = "gemini-planner"
 COORDINATOR = "glm-coordinator"
 WORKERS = ("flash-scout", "flash-developer", "flash-checker")
-PLANNERS = (PLANNER, SOL, GLM)
+PLANNERS = (PLANNER, SOL, GLM, GEMINI)
 GLM_MODEL_ID = "glm-5.4"
-# The catalog advertises 1M for glm-5.4; the cap makes auto-compaction start at a working-set size.
-GLM_LIMIT = {"context": 500_000, "output": 131_072}
+# Context ceiling for this kit: auto-compaction should start at a working-set size,
+# not at the catalog maximum. Applied only to models whose catalog context is at
+# least this large — a model with a smaller window cannot take the cap.
+CONTEXT_LIMIT = 500_000
+GLM_LIMIT = {"context": CONTEXT_LIMIT, "output": 131_072}
 MODEL_ID = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+")
 PROTECTED = ("*.env", "*.env.*", "**/.env", "**/.env.*", "**/.git/**", ".git", ".git/**")
 DANGEROUS = (
@@ -49,6 +53,7 @@ def agent(name, mode, model, *, children=(), read_only=False, shell=PLANNER_SHEL
             PLANNER: "Plan the work, delegate execution, and accept or reject the result.",
             SOL: "Plan the work, delegate execution, and accept or reject the result.",
             GLM: "Plan the work, delegate execution, and accept or reject the result.",
+            GEMINI: "Plan the work, delegate execution, and accept or reject the result.",
             COORDINATOR: "Execute an approved plan through the Flash workers.",
             "flash-scout": "Return facts with file and line references without editing.",
             "flash-developer": "Implement one brief in its assigned file set.",
@@ -67,7 +72,7 @@ def agent(name, mode, model, *, children=(), read_only=False, shell=PLANNER_SHEL
     }
 
 
-def configuration(astra, sol, coordinator, flash, entry):
+def configuration(astra, sol, glm, gemini, flash, entry):
     """Configure the planners, the coordinator and the worker hierarchy."""
     return {
         "default_agent": entry,
@@ -76,8 +81,9 @@ def configuration(astra, sol, coordinator, flash, entry):
         "agent": {
             PLANNER: agent(PLANNER, "primary", astra, children=(COORDINATOR,)),
             SOL: agent(SOL, "primary", sol, children=(COORDINATOR,)),
-            GLM: agent(GLM, "primary", coordinator, children=(COORDINATOR,)),
-            COORDINATOR: agent(COORDINATOR, "all", coordinator, children=WORKERS, shell=WORKER_SHELL),
+            GLM: agent(GLM, "primary", glm, children=(COORDINATOR,)),
+            GEMINI: agent(GEMINI, "primary", gemini, children=(COORDINATOR,)),
+            COORDINATOR: agent(COORDINATOR, "all", glm, children=WORKERS, shell=WORKER_SHELL),
             "flash-scout": agent("flash-scout", "subagent", flash, read_only=True, shell=WORKER_SHELL),
             "flash-developer": agent("flash-developer", "subagent", flash, shell=WORKER_SHELL),
             "flash-checker": agent("flash-checker", "subagent", flash, shell=WORKER_SHELL),
@@ -107,9 +113,48 @@ def v2_configuration(config, model):
         "agents": agents,
     }
     provider, _, model_id = config["agent"][COORDINATOR]["model"].partition("/")
-    if model_id == GLM_MODEL_ID:
+    if context_allows_limit(model_id):
         v2["providers"] = {provider: {"models": {model_id: {"limit": GLM_LIMIT}}}}
     return v2
+
+
+def context_allows_limit(model_id):
+    """Return True when the model's catalog context is at least CONTEXT_LIMIT.
+
+    A cap above the model's real window makes OpenCode reject the config, so the
+    limit is skipped rather than lowered: below the ceiling anything goes, above
+    it the model is capped.
+    """
+    return model_id in {
+        GLM_MODEL_ID,
+        "gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon",
+    }
+
+
+# Role presets. A preset sets models only: permissions, depth and prompts are the
+# same for every provider, because the contract (who may edit, who may run git)
+# does not depend on which model is speaking.
+#
+# Each planner keeps its own provider: glm-planner stays on GLM, sol-planner on
+# GPT, gemini-planner on Gemini. A preset changes which model a role uses inside
+# its own provider family, never moves a role to another provider.
+PRESETS = {
+    "gemini": {
+        "astra": "google/gemini-4-neon",
+        "sol": "google/gemini-4-carbon",
+        "glm": "zai-coding-plan/glm-5.4",
+        "flash": "google/gemini-4-hydrogen",
+    },
+}
+
+
+def apply_preset(preset, astra, sol, glm, gemini, flash):
+    """Return the five model identifiers, with the preset's values where given."""
+    if preset is None:
+        return astra, sol, glm, gemini, flash
+    values = PRESETS[preset]
+    return (values["astra"], values["sol"], values["glm"],
+            values.get("gemini", gemini), values["flash"])
 
 
 def opencode_major(executable):
@@ -125,21 +170,26 @@ def main():
     """Open OpenCode in the selected workspace or print its injected config."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dir", type=Path, default=Path.cwd(), help="Target project or worktree")
-    parser.add_argument("--entry", choices=("astra", "glm"), default="astra")
+    parser.add_argument("--entry", choices=("astra", "sol", "glm", "gemini"), default="astra")
     parser.add_argument("--astra-model", default=os.environ.get("ASTRA_MODEL", "openai/gpt-6.2-astra"))
     parser.add_argument("--sol-model", default=os.environ.get("SOL_MODEL", "openai/gpt-6.2-sol"))
     parser.add_argument("--glm-model", default=os.environ.get("GLM_MODEL", "zai-coding-plan/glm-5.4"))
+    parser.add_argument("--gemini-model", default=os.environ.get("GEMINI_MODEL", "google/gemini-4-neon"))
     parser.add_argument("--flash-model", default=os.environ.get("FLASH_MODEL", "zai-coding-plan/glm-5.3-flash"))
+    parser.add_argument("--provider", choices=tuple(PRESETS),
+                        help="Model preset for all roles: coordinator on the strong fast model, "
+                             "workers on the small one. Overrides the --*-model flags.")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--brief", type=Path, help="Submit a brief in JSON event mode instead of opening the TUI")
     action.add_argument("--print-config", action="store_true",
                         help="Print the generated configuration and exit (v2 schema is assumed without OpenCode on PATH)")
-    action.add_argument("--debug-agent", choices=(PLANNER, SOL, GLM, COORDINATOR, *WORKERS))
+    action.add_argument("--debug-agent", choices=(PLANNER, SOL, GLM, GEMINI, COORDINATOR, *WORKERS))
     args = parser.parse_args()
-    models = (args.astra_model, args.sol_model, args.glm_model, args.flash_model)
+    models = apply_preset(args.provider, args.astra_model, args.sol_model,
+                          args.glm_model, args.gemini_model, args.flash_model)
     if not all(MODEL_ID.fullmatch(model) for model in models):
         parser.error("Model identifiers must use provider/model syntax.")
-    entry = PLANNER if args.entry == "astra" else COORDINATOR
+    entry = {"astra": PLANNER, "sol": SOL, "glm": GLM, "gemini": GEMINI}[args.entry]
     if os.environ.get("OPENCODE_CONFIG_CONTENT"):
         parser.error("Unset the existing OPENCODE_CONFIG_CONTENT before running this workflow.")
     try:

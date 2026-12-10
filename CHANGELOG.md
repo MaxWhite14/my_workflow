@@ -2,67 +2,64 @@
 
 Versioned with [SemVer](https://semver.org/). This tracks the kit itself, not projects that install it.
 
-## [2.8.0] — 2026-12-08
+## [2.8.0] — 2026-12-09
 
-- Reply format. WORKFLOW.md gains three rules: the first line of a reply is the action
-  or the result, never the context, and a command, path or snippet goes first; a reply
-  ends with one concrete step the reader can take in under two minutes, or says that
-  nothing is left; multi-step work names where things stand ("step 3 of 5 done: schema
-  updated. Next: backfill the column."). Adapted from the `i-have-adhd` skill
-  (github.com/ayghri/i-have-adhd); time estimates, the five-bullet limit and the
-  persistence mode were not taken.
+### Added
 
-- Write for the reader's time, always. Comments, reports, commit messages, docs and
-  replies lead with the result, one idea per sentence, without filler openers or a
-  restatement of the question. A reply expands only when the user asks to explain
-  something, and then uses `humanize`.
+- **Installer** `kit/install.py`: one command per adapter, idempotent through a
+  manifest (`.agent-workflow/kit.json`) that records each installed file's hash.
+  A file the user edited is reported as a conflict and never overwritten. Six
+  adapters: `codex`, `claude`, `cursor`, `zcode`, `gemini`, `opencode`.
+- **Gemini adapter** `gemini_workflow/`: `GEMINI.md`, skills in `.gemini/skills/`,
+  four roles in `.gemini/agents/`. The coordinator runs on `gemini-4-neon` and
+  the workers on `gemini-4-hydrogen`; each role names its own `model:`, so the
+  choice survives a change of the session model.
+- **OpenCode provider preset** `--provider gemini`: moves the workers to
+  `gemini-4-hydrogen` and the Gemini planners to `gemini-4-neon` / `gemini-4-carbon`.
+  `glm-planner` and `glm-coordinator` stay on GLM — a preset never moves a role
+  to another provider. Permissions are identical to the default.
+- **`gemini-planner`** as a fourth planner, selected with `--entry gemini`.
+- **Skill evals** `evals/run.py` with 35 cases over 8 skills: trigger, negative,
+  contains, structure. They check that a skill is intact, not the quality of the
+  agent's answer.
+- **Code map** `code-map` skill and `evals/check_code_map.py`: one map per project
+  in `.project-context/code-map.md`, with the commit it was built against. A stale
+  map fails the check instead of being trusted.
+- **Decision registry** `shared/decisions/`: one record per rule with the failure
+  it prevents and the condition to revisit it, plus `declined/` for proposals
+  that were turned down and why.
+- **Project checks on install**: a fresh install seeds `.agent-workflow/checks.json`
+  with the map check and copies `check_code_map.py`, so `run_checks.py` works on
+  the first call instead of failing on a missing file.
+- `pyproject.toml` with `requires-python = ">=3.9"`, and a CI matrix on 3.9 and 3.12.
+- `humanize` skill and three output rules in `WORKFLOW.md`: the first line is the
+  action or the result, the reply ends with one concrete next step, multi-step
+  work names where it stands.
 
-- Plans and reports name places. Every plan item has the form
-  `path/to/file.py:123 — what changes and why here`, with line numbers from files that
-  were opened; a plan item without a location is a guess. Before the plan the code is
-  read through the project's code map. A report answers each plan item with its
-  location. WORK.md adds the smallest-change rule: no renaming unrelated names, no
-  reformatting untouched lines, no "while I am here" refactors; a wider change is a
-  separate task with its own approval.
+### Changed
 
-- New skills `code-map` and `humanize` (30 skills). `code-map` builds and keeps current
-  a map of the codebase in `.project-context/code-map.md` so agents locate code without
-  reading everything; `humanize` explains a technical thing in plain language on
-  request. SKILL_ROUTING.md routes both.
+- `sync_kit.py --write` now refreshes the kit's own installed copies
+  (`.agent-workflow/`, `.agents/skills/`, `.codex/scripts/`) in the same run, with
+  the project section of `AGENTS.md` preserved.
+- `check_links` covers every markdown file in the kit, not only the root README and
+  `shared/`.
+- `quality.yml` gained `permissions: contents: read` and actions pinned by SHA,
+  matching the other two CI templates.
+- OpenCode README documents both launch paths: from the kit and from the installed
+  copy in `.agent-workflow/opencode/`.
 
-- Skill evals. `evals/run.py --check` runs the cases of `evals/evals.json` (35 cases for
-  8 skills: `trigger`, `negative`, `contains`, `structure`) offline against a skill's
-  frontmatter and required lines. It checks the structure of a skill, not the quality
-  of answers. QUALITY.md: a change to a skill's text is unverified until its evals pass.
+### Fixed
 
-- Code map check. `evals/check_code_map.py` compares the `built against <hash>` header
-  of the code map with HEAD and fails when the map is stale or damaged. `checks.json`
-  and CI gain the `evals` and `code-map` checks.
+- `--print-config` no longer requires the `opencode` binary on PATH.
+- The OpenCode context cap is now a ceiling: it applies to any model whose catalog
+  window is at least 500k, and is skipped for models with a smaller one.
 
-- Decision registry. `shared/decisions/` records why each rule exists and what would
-  change it, with a `declined/` folder for proposals that were not taken (four records,
-  two declined). MEMORY.md gains "Rule revision": a rule needs the failure it prevents
-  and a way to leave.
+### Removed
 
-- Installer. `python3 -B kit/install.py --target <project> --adapter <tool>` installs
-  one adapter idempotently (`--dry-run`, `--json`); every file is recorded with sha256
-  in `.agent-workflow/kit.json`, and a file the user changed is not overwritten but
-  reported as a conflict. `opencode` is the fifth adapter. README.md is restructured
-  around the installer; the new HOW_IT_WORKS.md explains the mechanics.
+- `detect_changed_files.py`: it ran `git status --short`, which any agent does with
+  one command, and nothing referenced it.
 
-- Kit tooling. `sync_kit.py` regenerates the adapters and refreshes the kit's own
-  installed copies, preserving the "This repository" section of AGENTS.md.
-  `validate_kit.py` checks the optional `compatibility:` frontmatter field of the Agent
-  Skills specification (six skills declare it), raises the description limit to 1024
-  characters, checks the OpenCode adapter and links in every root markdown file.
-  `opencode_workflow/run.py` prints its config without `opencode` on PATH. CI runs on
-  Python 3.9 and 3.12 and adds the skill evals; `pyproject.toml` declares the project
-  metadata. 217 tests (183 before).
-
-- Verification and installation rules. VERIFICATION.md: a change to what the user sees
-  is confirmed by running the application, not by a unit test alone. INSTALL.md asks for
-  both CI templates, `quality.yml` and the security workflow, and leaves existing CI
-  alone.
+## Unreleased
 
 - Parallel developers in the OpenCode coordinator. `glm-coordinator.md` now cuts a
   stage into slices with disjoint file sets and launches one developer per slice in

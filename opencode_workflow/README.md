@@ -83,6 +83,24 @@ Task OpenCode использует тот же worktree в дочерних се
 
 ## Проверка цепочки
 
+Есть два места, откуда запускается генератор. Пути в командах ниже отличаются.
+
+**Из кита** (исходная папка `opencode_workflow/`):
+
+```bash
+python3 -B opencode_workflow/run.py --dir . --brief opencode_workflow/smoke.md
+```
+
+**Из установленного проекта** (установщик кладёт генератор в
+`.agent-workflow/opencode/`, а не в корень):
+
+```bash
+python3 -B .agent-workflow/opencode/run.py --dir . --brief .agent-workflow/opencode/smoke.md
+```
+
+Установщик не создаёт `opencode_workflow/` в проекте: его содержимое переезжает
+в `.agent-workflow/opencode/` целиком, вместе с `prompts/` и `smoke.md`.
+
 ```bash
 python3 -B opencode_workflow/run.py --dir . --brief opencode_workflow/smoke.md
 ```

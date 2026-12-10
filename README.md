@@ -1,6 +1,6 @@
 # AI Dev Workflow Kit
 
-Набор инструкций, который превращает кодинг-агента в предсказуемого исполнителя: план с обоснованием по строкам, минимальные правки, проверяемый результат, краткие ответы. Ставится одной командой, работает в Codex, Claude Code, Cursor, ZCode и OpenCode.
+Набор инструкций для кодинг-агентов с планированием, делегированием и проверкой результата. Установщик поддерживает Codex, Claude Code, Cursor, ZCode, OpenCode и Antigravity CLI.
 
 ## Что это даёт
 
@@ -12,28 +12,46 @@
 | Длинные отчёты с водой | 3–6 строк: результат, проверка, пробелы |
 | Правки в 10 файлах «заодно» | Правки только там, где задача требует |
 
-## Установка — одна команда
+## Установка
+
+Нужен Python 3.9 или новее. Выполните одну из команд из корня `my_workflow`. В `--target` укажите каталог рабочего проекта, куда нужно установить воркфлоу.
+
+| Инструмент | Команда | Основные файлы в проекте |
+|---|---|---|
+| Codex | `python3 -B kit/install.py --target "/path/to/project" --adapter codex` | `AGENTS.md`, `.agents/skills/`, `.codex/scripts/` |
+| Claude Code | `python3 -B kit/install.py --target "/path/to/project" --adapter claude` | `CLAUDE.md`, `.claude/skills/`, `.claude/scripts/`, роли `swarm-*` |
+| Cursor | `python3 -B kit/install.py --target "/path/to/project" --adapter cursor` | `.cursor/rules/00-global.mdc`, `.cursor/skills/`, `.cursor/scripts/` |
+| ZCode | `python3 -B kit/install.py --target "/path/to/project" --adapter zcode` | `AGENTS.md`, `.zcode/agents/`, `.zcode/skills/`, `.zcode/scripts/` |
+| OpenCode | `python3 -B kit/install.py --target "/path/to/project" --adapter opencode` | Генератор, промпты и пробный бриф в `.agent-workflow/opencode/` |
+| Antigravity CLI | `python3 -B kit/install.py --target "/path/to/project" --adapter antigravity` | `AGENTS.md`, `.agents/agents/`, `.agents/skills/`, `.agents/scripts/` |
+
+Установщик записывает хеши файлов в `.agent-workflow/kit.json`. При обновлении он заменяет файлы кита, которые не правили в проекте. Локальные правки сохраняются и попадают в отчёт `conflict`. Остальные файлы устанавливаются.
+
+Чтобы сначала увидеть изменения, добавьте `--dry-run` к выбранной команде.
 
 ```bash
-python3 -B kit/install.py --target /path/to/project --adapter codex
+python3 -B kit/install.py --target "/path/to/project" --adapter codex --dry-run
 ```
 
-Повторный запуск безопасен: файлы с тем же хешем не трогаются, изменённые вами — не перезаписываются.
+Копии общих правил для Codex, Claude Code, Cursor, ZCode и Antigravity CLI попадают в `.agent-workflow/`.
+
+### Antigravity CLI
+
+Откройте целевой проект и запустите `agy` или `agy-fin`, если CLI уже настроен через этот лаунчер. Установщик размещает роли в `.agents/agents/<имя>/agent.md`. У `coordinator` задан уровень `pro`, у `scout`, `developer` и `checker` — `flash`. Конкретную модель для каждого уровня выбирает Antigravity.
+
+### OpenCode
+
+Запустите из корня целевого проекта.
 
 ```bash
-# посмотреть, что изменится, ничего не записывая
-python3 -B kit/install.py --target . --adapter codex --dry-run
+python3 -B .agent-workflow/opencode/run.py --dir .
 ```
 
-| Адаптер | Что ставится |
-|---|---|
-| `codex` | `AGENTS.md`, навыки в `.agents/skills/`, скрипты в `.codex/scripts/` |
-| `claude` | `CLAUDE.md`, навыки в `.claude/skills/`, скрипты в `.claude/scripts/` |
-| `cursor` | `.cursor/rules/00-global.mdc`, навыки в `.cursor/skills/` |
-| `zcode` | `AGENTS.md`, роли в `.zcode/agents/`, навыки в `.zcode/skills/` |
-| `opencode` | генератор конфига в `.agent-workflow/opencode/` |
+Чтобы выбрать планировщик Gemini и набор моделей Gemini для поддерживаемых ролей, добавьте `--entry gemini --provider gemini`. [Инструкция OpenCode](opencode_workflow/README.md)
 
-Общие правила при любом адаптере попадают в `.agent-workflow/`.
+### Gemini CLI
+
+Для Gemini CLI используйте отдельный комплект для ручной установки. [Инструкция Gemini CLI](gemini_workflow/readme.md)
 
 ## Как проходит задача
 
@@ -42,7 +60,7 @@ python3 -B kit/install.py --target . --adapter codex --dry-run
         ↓
 план: file.py:41 — что и почему     ← вы принимаете
         ↓
-оркестратор режет на атомы
+этап делится на независимые задачи
         ↓
 сабагенты делают, голова собирает
         ↓
@@ -59,19 +77,13 @@ python3 -B kit/install.py --target . --adapter codex --dry-run
 
 Подробнее: [HOW_IT_WORKS.md](HOW_IT_WORKS.md).
 
-## Что можно доверить агенту
+## План и согласование этапов
 
-Агент работает сам, останавливается только на том, что нельзя откатить:
-
-- решения, которые за вами
-- секреты и учётные данные
-- платные и внешние действия (push, publish, deploy)
-
-Всё остальное — включая чтение кода, правки, тесты — без запроса разрешения.
+Задачу из нескольких шагов агент начинает с короткого плана и согласования. После одобрения он выполняет один этап, показывает результат и проверки, затем согласует следующий. Рабочие решения внутри этапа он принимает сам. Внешние, платные и необратимые действия требуют разрешения.
 
 ## Рой агентов
 
-Большая задача режется на атомы с проверяемым результатом. Когда делегирование доступно: scout собирает факты, builder делает один срез, checker проверяет результат. Независимые срезы идут параллельно, голова интегрирует и отвечает за итог.
+Большая задача режется на атомы с проверяемым результатом. Scout собирает факты, builder выполняет один срез, checker проверяет результат. Независимые срезы идут параллельно, голова интегрирует и отвечает за итог.
 
 Если делегирование недоступно — те же срезы проходятся последовательно.
 
@@ -94,12 +106,12 @@ python3 -B kit/install.py --target . --adapter codex --dry-run
 ```bash
 python3 -B validate_kit.py                     # консистентность кита
 python3 -B sync_kit.py --check                 # нет ли дрейфа копий
-python3 -B -m unittest discover -s tests -q    # 217 тестов
+python3 -B -m unittest discover -s tests -q    # тесты установщика и комплекта
 python3 -B evals/run.py --check                # 35 evals на навыки
 python3 -B .agent-workflow/scripts/run_checks.py    # обязательный набор
 ```
 
-Evals проверяют структуру навыков, а не качество ответов агента.
+На свежей установке создаётся `.agent-workflow/checks.json` с проверкой карты кода. Добавьте в него команды тестирования своего проекта. Skill evals проверяют комплектность и структуру навыков.
 
 ## Разработка кита
 
@@ -115,7 +127,7 @@ python3 -B sync_kit.py --write
 
 ## Границы
 
-- Кит не вызывает модели. Evals не заменяют прогоны на живых задачах.
+- Модели и доступ к ним предоставляет выбранный CLI. Поведение агента проверяется на живой задаче.
 - Потолок контекста 500к применяется только в OpenCode и только к моделям,
   чей каталог не меньше этого размера (`glm-5.4`, Gemini 4). У Claude, Codex и
   Cursor лимит задаёт сам хост — кит его не меняет.
